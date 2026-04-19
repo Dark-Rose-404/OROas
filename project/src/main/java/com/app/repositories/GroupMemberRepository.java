@@ -32,4 +32,6 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
             ") AND gm.participant.id = :recipientId")
     boolean doParticipantsShareAGroup(@Param("authorId") Long authorId,
                                       @Param("recipientId") Long recipientId);
+
+
 }

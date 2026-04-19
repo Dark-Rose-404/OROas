@@ -73,7 +73,7 @@
 
   async function loadEvents() {
     try {
-      const res    = await fetch(`${API}/events/future`);
+      const res = await fetch(`${API}/events/future?participantId=${ME_ID}`);
       const events = await res.json();
       const sel    = document.getElementById('eventSelect');
       sel.innerHTML = '<option value="">— Select an event —</option>';

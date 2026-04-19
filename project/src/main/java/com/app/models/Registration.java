@@ -5,8 +5,8 @@ import java.time.LocalDate;
 
 @Entity
 @Table(
-    name = "registrations",
-    uniqueConstraints = @UniqueConstraint(columnNames = {"participant_id", "group_id"})
+        name = "registrations",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"participant_id", "event_id"})
 )
 public class Registration {
 
@@ -22,8 +22,15 @@ public class Registration {
     private Participant participant;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "group_id", nullable = false)
+    @JoinColumn(name = "group_id", nullable = true)
     private Group group;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "event_id", nullable = false)
+    private Event event;
+
+    public Event getEvent() { return event; }
+    public void setEvent(Event event) { this.event = event; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

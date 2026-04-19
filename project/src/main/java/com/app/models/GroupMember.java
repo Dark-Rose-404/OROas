@@ -1,5 +1,6 @@
 package com.app.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -14,13 +15,14 @@ public class GroupMember {
     @Enumerated(EnumType.STRING)
     private MemberRole role = MemberRole.participant;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "group_id", nullable = false)
     private Group group;
 
     // The participant linked through registration
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "participant_id")        // @JoinColumn(name = "participant_id")
+    @JoinColumn(name = "participant_id", nullable = false)        // @JoinColumn(name = "participant_id")
     private Participant participant;
 
     public enum MemberRole {

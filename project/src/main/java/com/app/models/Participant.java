@@ -1,5 +1,6 @@
 package com.app.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.List;
 
@@ -14,15 +15,19 @@ public class Participant extends User {
     @Column(name = "rating", nullable = false)
     private Double rating = 0.0;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "participant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Registration> registrations;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "author", fetch = FetchType.LAZY)
     private List<Review> writtenReviews;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "recipientParticipant", fetch = FetchType.LAZY)
     private List<Review> receivedReviews;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "participant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<FreeDay> freeDays;
 

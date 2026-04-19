@@ -11,11 +11,11 @@ import java.util.List;
 @Repository
 public interface ParticipantRepository extends JpaRepository<Participant, Long> {
 
-    // All participants registered for a given event (via registrations → group → event)
+    // All participants registered for a given event
     @Query("""
             SELECT DISTINCT r.participant
             FROM Registration r
-            WHERE r.group.event.id = :eventId
+            WHERE r.event.id = :eventId
             """)
     List<Participant> findByEventId(@Param("eventId") Long eventId);
 
@@ -23,7 +23,7 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
     @Query("""
             SELECT r.participant
             FROM Registration r
-            WHERE r.group.event.id = :eventId
+            WHERE r.event.id = :eventId
               AND r.participant.id NOT IN (
                   SELECT gm.participant.id
                   FROM GroupMember gm

@@ -43,6 +43,14 @@
       <div class="member-list" id="memberList"></div>
 
       <hr class="divider" />
+      <p class="section-heading">Add Members</p>
+      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.75rem;">
+        Select participants registered for this event who are not yet in a group.
+      </p>
+
+      <div class="checkbox-list" id="addCandidateList"></div>
+
+      <hr class="divider" />
 
       <div id="selectedNotice"
            style="display:none;font-size:0.85rem;color:var(--red);margin-bottom:0.75rem;">
@@ -101,8 +109,8 @@
       const groups = await gRes.json();
       const group  = groups.find(g => g.id === GROUP_ID);
       if (group) {
-        document.getElementById('groupSubtitle').textContent =
-          `Group #${group.groupNumber} — ${group.eventName}`;
+        document.getElementById('groupSubtitle').textContent = 'groupAAA'
+        await loadCandidates(group.eventId);
       }
 
       hide('loadingState');
@@ -110,6 +118,39 @@
       renderMembers(members);
     } catch (e) {
       toast('Failed to load group.', 'error');
+    }
+  }
+
+  async function loadCandidates(eventId) {
+    try {
+      const res  = await fetch(`${API}/events/${eventId}/participants`);
+      const data = await res.json();
+      const list = document.getElementById('addCandidateList');
+
+      // Filter out people already in the group
+      const currentIds = new Set(currentMembers.map(m => m.participantId));
+      const available  = data.filter(p => !currentIds.has(p.participantId));
+
+      if (!available.length) {
+        list.innerHTML = `<p style="color:var(--text-muted);font-size:0.85rem">No available participants.</p>`;
+        return;
+      }
+      available.forEach(p => {
+        const item = document.createElement('label');
+        item.className = 'checkbox-item';
+        item.innerHTML = `
+        <input type="checkbox" value="${p.participantId}" />
+        <div class="member-avatar-lg">${initials(p.fullName)}</div>
+        <div class="member-info">
+          <div class="member-name">${p.fullName}</div>
+          <div class="member-email">${p.email ?? ''}</div>
+        </div>
+        <div class="star-rating">${starsHtml(p.rating)}</div>
+      `;
+        list.appendChild(item);
+      });
+    } catch {
+      toast('Could not load available participants.', 'error');
     }
   }
 
@@ -183,12 +224,15 @@
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>';
     try {
+      const memberIdsToAdd = [...document.querySelectorAll('#addCandidateList input:checked')]
+              .map(cb => parseInt(cb.value));
       const res  = await fetch(`${API}/${GROUP_ID}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           leaderId: ME_ID,
-          memberIdsToRemove: [...toRemove]
+          memberIdsToRemove: Array.from(toRemove),
+          memberIdsToAdd: memberIdsToAdd
         })
       });
       const data = await res.json();

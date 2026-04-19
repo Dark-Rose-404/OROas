@@ -88,8 +88,11 @@ public class GroupService {
         }
 
         // Save registration record for group
-        Registration reg = new Registration();
+        Registration reg = registrationRepository
+                .findByParticipantIdAndEventId(participantId, eventId)
+                .orElse(new Registration());
         reg.setParticipant(leader);
+        reg.setEvent(event);
         reg.setGroup(group);
         registrationRepository.save(reg);
 
@@ -100,7 +103,7 @@ public class GroupService {
     // 3. EDIT GROUP (remove members)
     // ----------------------------------------------------------------
     @Transactional
-    public GroupDTO editGroup(Long groupId, Long leaderId, List<Long> memberIdsToRemove) {
+    public GroupDTO editGroup(Long groupId, Long leaderId, List<Long> memberIdsToRemove, List<Long> memberIdsToAdd) {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new RuntimeException("Group not found"));
 
@@ -108,12 +111,29 @@ public class GroupService {
             throw new IllegalStateException("Only the group leader can edit the group.");
         }
 
+        // Remove members
         for (Long memberId : memberIdsToRemove) {
             if (memberId.equals(leaderId)) {
                 throw new IllegalStateException("Cannot remove the group leader.");
             }
             groupMemberRepository.findByGroupIdAndParticipantId(groupId, memberId)
                     .ifPresent(gm -> groupMemberRepository.delete(gm));
+        }
+
+        // Add members
+        Event event = group.getEvent();
+        for (Long memberId : memberIdsToAdd) {
+            if (memberId.equals(leaderId)) continue;
+            if (groupMemberRepository.existsByParticipantIdAndEventId(memberId, event.getId())) continue; // already in a group
+            Participant member = participantRepository.findById(memberId).orElse(null);
+            if (member == null) continue;
+            if (!registrationRepository.existsByParticipantIdAndEventId(memberId, event.getId())) continue;
+
+            GroupMember gm = new GroupMember();
+            gm.setGroup(group);
+            gm.setParticipant(member);
+            gm.setRole(GroupMember.MemberRole.participant);
+            groupMemberRepository.save(gm);
         }
 
         return toDTO(groupRepository.findById(groupId).orElseThrow(), leaderId);
@@ -130,6 +150,11 @@ public class GroupService {
         if (!groupRepository.isParticipantLeaderOfGroup(groupId, leaderId)) {
             throw new IllegalStateException("Only the group leader can delete the group.");
         }
+
+        // Detach registrations from group instead of deleting them
+        List<Registration> regs = registrationRepository.findByGroupId(groupId);
+        regs.forEach(r -> r.setGroup(null));
+        registrationRepository.saveAll(regs);
 
         groupMemberRepository.deleteByGroupId(groupId);
         groupRepository.delete(group);
@@ -148,17 +173,18 @@ public class GroupService {
     // ----------------------------------------------------------------
     // GET FUTURE EVENTS (for group creation page)
     // ----------------------------------------------------------------
-    public List<Event> getFutureEvents() {
-        return eventRepository.findByStatusIn(
-                List.of(Event.EventStatus.not_started)
-        );
+    public List<Event> getFutureEvents(Long participantId) {
+        List<Event> allFuture = eventRepository.findByStatusIn(List.of(Event.EventStatus.not_started));
+        return allFuture.stream()
+                .filter(e -> !groupMemberRepository.existsByParticipantIdAndEventId(participantId, e.getId()))
+                .collect(Collectors.toList());
     }
 
     // ----------------------------------------------------------------
     // GET PARTICIPANTS FOR AN EVENT (for group creation page)
     // ----------------------------------------------------------------
     public List<GroupMemberDTO> getEventParticipants(Long eventId) {
-        return participantRepository.findByEventId(eventId)
+        return participantRepository.findWithoutGroupByEventId(eventId)
                 .stream()
                 .map(p -> {
                     GroupMemberDTO dto = new GroupMemberDTO();

@@ -167,23 +167,27 @@ CREATE TABLE `groups` (
 -- TABLE: group_members  (Grupės narys)
 -- ------------------------------------------------------------
 CREATE TABLE group_members (
-    id       BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    role     ENUM('participant','leader') NOT NULL DEFAULT 'participant',
-    group_id BIGINT UNSIGNED NOT NULL,
-    CONSTRAINT fk_group_member_group FOREIGN KEY (group_id) REFERENCES `groups` (id) ON DELETE CASCADE
+       id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+       role           ENUM('participant','leader') NOT NULL DEFAULT 'participant',
+       group_id       BIGINT UNSIGNED NOT NULL,
+       participant_id BIGINT UNSIGNED NOT NULL,
+       CONSTRAINT fk_group_member_group       FOREIGN KEY (group_id)       REFERENCES `groups` (id)       ON DELETE CASCADE,
+       CONSTRAINT fk_group_member_participant FOREIGN KEY (participant_id) REFERENCES participants (id)   ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
 -- TABLE: registrations  (Registracija)
 -- ------------------------------------------------------------
 CREATE TABLE registrations (
-    id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    date           DATE            NOT NULL DEFAULT (CURRENT_DATE),
-    participant_id BIGINT UNSIGNED NOT NULL,
-    group_id       BIGINT UNSIGNED NOT NULL,
-    CONSTRAINT fk_registration_participant FOREIGN KEY (participant_id) REFERENCES participants (id) ON DELETE CASCADE,
-    CONSTRAINT fk_registration_group       FOREIGN KEY (group_id)       REFERENCES `groups` (id)       ON DELETE CASCADE,
-    UNIQUE KEY uq_registration (participant_id, group_id)
+       id             BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+       date           DATE            NOT NULL DEFAULT (CURRENT_DATE),
+       participant_id BIGINT UNSIGNED NOT NULL,
+       event_id       BIGINT UNSIGNED NOT NULL,
+       group_id       BIGINT UNSIGNED,
+       CONSTRAINT fk_registration_participant FOREIGN KEY (participant_id) REFERENCES participants (id) ON DELETE CASCADE,
+       CONSTRAINT fk_registration_event       FOREIGN KEY (event_id)       REFERENCES events (id)       ON DELETE CASCADE,
+       CONSTRAINT fk_registration_group       FOREIGN KEY (group_id)       REFERENCES `groups` (id)     ON DELETE SET NULL,
+       UNIQUE KEY uq_registration (participant_id, event_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
@@ -212,3 +216,73 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- ============================================================
 -- END OF SCHEMA
 -- ============================================================
+
+
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- Users
+INSERT INTO users (id, first_name, last_name, email, password, user_type) VALUES
+      (1, 'Jonas', 'Jonaitis', 'jonas@test.com', 'pass', 'participant'),
+      (2, 'Petras', 'Petraitis', 'petras@test.com', 'pass', 'participant'),
+      (3, 'Ona', 'Onaitė', 'ona@test.com', 'pass', 'participant'),
+      (4, 'Tomas', 'Tomaitis', 'tomas@test.com', 'pass', 'participant'),
+      (5, 'Laura', 'Lauraitė', 'laura@test.com', 'pass', 'participant'),
+      (6, 'Marius', 'Mariukas', 'marius@test.com', 'pass', 'organizer');
+
+-- Participants
+INSERT INTO participants (id, rating) VALUES (1, 4.5), (2, 3.0), (3, 5.0), (4, 2.5), (5, 4.0);
+
+-- Organizers
+INSERT INTO organizers (id, rating) VALUES (6, 4.8);
+
+-- Events (mix of statuses to test all cases)
+INSERT INTO events (id, name, description, start_date, end_date, status, organizer_id) VALUES
+       (1, 'Pavasario orientacinis', 'Miesto orientacinis žygis', '2026-06-01', '2026-06-01', 'not_started', 6),
+       (2, 'Vasaros iššūkis', 'Miško maršrutas', '2026-07-15', '2026-07-15', 'not_started', 6),
+       (3, 'Baigtas renginys', 'Jau pasibaigęs', '2025-01-01', '2025-01-01', 'finished', 6);
+
+-- Groups (for event 1)
+INSERT INTO `groups` (id, group_number, final_result, created_date, event_id) VALUES
+      (1, 1, 85.5, '2026-04-01', 1),
+      (2, 2, 72.0, '2026-04-01', 2);
+
+-- Group members
+-- Group 1: Jonas (leader), Petras, Ona
+INSERT INTO group_members (id, role, group_id, participant_id) VALUES
+       (1, 'leader',      1, 1),
+       (2, 'participant', 1, 2),
+       (3, 'participant', 1, 3),
+       (4, 'leader',      2, 4),
+       (5, 'participant', 2, 5),
+       (6, 'participant', 2, 1);
+
+
+
+-- Registrations (participants registered to event 1)
+INSERT INTO registrations (participant_id, event_id, group_id) VALUES
+       (1, 1, 1),
+       (2, 1, 1),
+       (3, 1, 1),
+       (4, 1, 2),
+       (5, 1, 2);
+
+-- Reviews (about Jonas from Petras and Ona)
+INSERT INTO reviews (title, detailed_text, rating, recipient_participant_id, author_id) VALUES
+    ('Puikus komandos draugas', 'Labai gerai dirbo komandoje.', 5, 1, 2),
+    ('Greitas ir tikslus', 'Visada laiku atliko užduotis.', 4, 1, 3),
+    ('Neblogas', 'Galėjo daugiau prisidėti.', 3, 2, 1);
+
+-- Add to your INSERT section in schema.sql
+INSERT INTO events (id, name, description, start_date, end_date, status, organizer_id) VALUES
+    (4, 'Rudens žygis', 'Rudens orientacinis maršrutas', '2026-10-01', '2026-10-01', 'not_started', 6);
+
+-- Register all participants for event 4 so they appear as candidates
+INSERT INTO registrations (participant_id, event_id, group_id) VALUES
+               (1, 4, NULL),
+               (2, 4, NULL),
+               (3, 4, NULL),
+               (4, 4, NULL),
+               (5, 4, NULL);
+
+SET FOREIGN_KEY_CHECKS = 1;
+

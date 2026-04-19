@@ -52,11 +52,16 @@ public class GroupController {
                                        @RequestBody Map<String, Object> body) {
         try {
             Long leaderId = Long.parseLong(body.get("leaderId").toString());
-            @SuppressWarnings("unchecked")
-            List<Integer> rawIds = (List<Integer>) body.getOrDefault("memberIdsToRemove", List.of());
-            List<Long> toRemove = rawIds.stream().map(Long::valueOf).toList();
 
-            GroupDTO updated = groupService.editGroup(groupId, leaderId, toRemove);
+            @SuppressWarnings("unchecked")
+            List<Integer> rawRemove = (List<Integer>) body.getOrDefault("memberIdsToRemove", List.of());
+            List<Long> toRemove = rawRemove.stream().map(Long::valueOf).toList();
+
+            @SuppressWarnings("unchecked")
+            List<Integer> rawAdd = (List<Integer>) body.getOrDefault("memberIdsToAdd", List.of());
+            List<Long> toAdd = rawAdd.stream().map(Long::valueOf).toList();
+
+            GroupDTO updated = groupService.editGroup(groupId, leaderId, toRemove, toAdd);
             return ResponseEntity.ok(updated);
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
@@ -113,8 +118,8 @@ public class GroupController {
     // HELPER endpoints used by the frontend
     // ----------------------------------------------------------------
     @GetMapping("/events/future")
-    public ResponseEntity<List<Event>> getFutureEvents() {
-        return ResponseEntity.ok(groupService.getFutureEvents());
+    public ResponseEntity<List<Event>> getFutureEvents(@RequestParam(required = false) Long participantId) {
+        return ResponseEntity.ok(groupService.getFutureEvents(participantId));
     }
 
     @GetMapping("/events/{eventId}/participants")
