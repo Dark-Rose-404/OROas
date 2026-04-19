@@ -47,11 +47,4 @@ public class Review {
     public Participant getAuthor() { return author; }
     public void setAuthor(Participant author) { this.author = author; }
 
-    public Long getParticipantId() {
-        return recipientParticipant != null ? recipientParticipant.getId() : null;
-    }
-
-    public Long getEventId() {  // assuming "group" represents the event
-        return getId(); // TODO
-    }
 }

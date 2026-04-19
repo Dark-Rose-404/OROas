@@ -81,14 +81,4 @@ public class Event {
     public List<Group> getGroups() { return groups; }
     public void setGroups(List<Group> groups) { this.groups = groups; }
 
-
-    public int getMaxParticipants() {
-        return groups.size();
-    }
-
-    public int getOrganizerId() {
-           return organizer.getId().intValue();
-    }
-
-
 }

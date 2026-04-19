@@ -43,17 +43,20 @@ public class ReviewService {
             throw new IllegalStateException("You cannot review yourself.");
         }
 
-        // Validate they share a group
-        boolean shareGroup = groupMemberRepository.findByGroupId(-1L).isEmpty(); // placeholder
-        // Real check: find any group where both author and recipient are members
-        boolean sharesGroup = groupMemberRepository.findAll().stream()
-                .filter(gm -> gm.getParticipant() != null &&
-                              gm.getParticipant().getId().equals(authorId))
-                .anyMatch(gm -> groupMemberRepository
-                        .findByGroupIdAndParticipantId(gm.getGroup().getId(), dto.getRecipientParticipantId())
-                        .isPresent());
-
-        if (!sharesGroup) {
+//        // Validate they share a group
+//        boolean shareGroup = groupMemberRepository.findByGroupId(-1L).isEmpty(); // placeholder
+//        // Real check: find any group where both author and recipient are members
+//        boolean sharesGroup = groupMemberRepository.findAll().stream()
+//                .filter(gm -> gm.getParticipant() != null &&
+//                              gm.getParticipant().getId().equals(authorId))
+//                .anyMatch(gm -> groupMemberRepository
+//                        .findByGroupIdAndParticipantId(gm.getGroup().getId(), dto.getRecipientParticipantId())
+//                        .isPresent());
+//
+//        if (!sharesGroup) {
+//            throw new IllegalStateException("You can only review members of your own group.");
+//        }
+        if (!groupMemberRepository.doParticipantsShareAGroup(authorId, dto.getRecipientParticipantId())) {
             throw new IllegalStateException("You can only review members of your own group.");
         }
 

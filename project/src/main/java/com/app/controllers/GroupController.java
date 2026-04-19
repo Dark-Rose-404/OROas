@@ -1,5 +1,6 @@
 package com.app.controllers;
 
+import com.app.dto.GroupCreateRequest;
 import com.app.dto.GroupDTO;
 import com.app.dto.GroupMemberDTO;
 import com.app.dto.ReviewDTO;
@@ -7,6 +8,7 @@ import com.app.models.Event;
 import com.app.services.GroupService;
 import com.app.services.ReviewService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,9 +27,8 @@ public class GroupController {
     // GET /api/groups?participantId=123
     // ----------------------------------------------------------------
     @GetMapping
-    public ResponseEntity<List<GroupDTO>> getUserGroups(@RequestParam Long participantId) {
-        List<GroupDTO> groups = groupService.getUserGroups(participantId);
-        return ResponseEntity.ok(groups);
+    public ResponseEntity<List<GroupDTO>> getUserGroups(@RequestParam(required = false) Long participantId) {
+        return ResponseEntity.ok(groupService.getUserGroups(participantId));
     }
 
     // ----------------------------------------------------------------
@@ -36,19 +37,9 @@ public class GroupController {
     // Body: { eventId, leaderId, memberIds: [] }
     // ----------------------------------------------------------------
     @PostMapping
-    public ResponseEntity<?> createGroup(@RequestBody Map<String, Object> body) {
-        try {
-            Long leaderId = Long.parseLong(body.get("leaderId").toString());
-            Long eventId  = Long.parseLong(body.get("eventId").toString());
-            @SuppressWarnings("unchecked")
-            List<Integer> rawIds = (List<Integer>) body.getOrDefault("memberIds", List.of());
-            List<Long> memberIds = rawIds.stream().map(Long::valueOf).toList();
-
-            GroupDTO created = groupService.createGroup(leaderId, eventId, memberIds);
-            return ResponseEntity.ok(created);
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+    public ResponseEntity<?> createGroup(@RequestBody GroupCreateRequest request) {
+        GroupDTO created = groupService.createGroup(request.leaderId, request.eventId, request.memberIds);
+        return new ResponseEntity<>(created, HttpStatus.CREATED); // Returns 201
     }
 
     // ----------------------------------------------------------------
@@ -72,6 +63,7 @@ public class GroupController {
         }
     }
 
+
     // ----------------------------------------------------------------
     // USE CASE 4: Pašalinti grupę  (Delete group)
     // DELETE /api/groups/{groupId}?leaderId=123
@@ -84,6 +76,7 @@ public class GroupController {
             return ResponseEntity.ok(Map.of("message", "Group deleted successfully."));
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+            // return ResponseEntity.noContent().build(); // Returns 204 No Content GAL PAKEIST I SITA
         }
     }
 

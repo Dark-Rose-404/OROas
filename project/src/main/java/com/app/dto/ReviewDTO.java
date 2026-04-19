@@ -34,4 +34,6 @@ public class ReviewDTO {
 
     public String getAuthorFullName() { return authorFullName; }
     public void setAuthorFullName(String authorFullName) { this.authorFullName = authorFullName; }
+
+    public String getAuthorName() { return authorFullName; }
 }

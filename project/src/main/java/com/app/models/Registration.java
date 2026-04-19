@@ -36,12 +36,4 @@ public class Registration {
 
     public Group getGroup() { return group; }
     public void setGroup(Group group) { this.group = group; }
-
-    public Long getParticipantId() {
-        return participant != null ? participant.getId() : null;
-    }
-
-    public Long getEventId() {
-        return getId(); //TODO
-    }
 }
