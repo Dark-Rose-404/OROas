@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group Members — Event Management</title>
+  <link rel="stylesheet" href="../css/groups.css" />
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="topbar-brand" href="#">⬡ OrientApp</a>
+  <div class="topbar-nav">
+    <a href="#">Events</a>
+    <a href="GroupPage.html">Groups</a>
+    <a href="#">Profile</a>
+  </div>
+</nav>
+
+<main class="page-wrapper">
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Group <span>Members</span></h1>
+      <p class="page-subtitle" id="groupSubtitle">Loading…</p>
+    </div>
+    <a href="GroupPage.html" class="btn btn-ghost">← Back to Groups</a>
+  </div>
+
+  <div id="loadingState" style="display:flex;justify-content:center;padding:3rem;">
+    <div class="spinner"></div>
+  </div>
+
+  <div id="contentArea" style="display:none;">
+    <div class="member-list" id="memberList"></div>
+  </div>
+
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  const API      = '/api/groups';
+  const ME_ID    = 1;
+  const params   = new URLSearchParams(window.location.search);
+  const GROUP_ID = parseInt(params.get('groupId'));
+
+  document.addEventListener('DOMContentLoaded', loadMembers);
+
+  async function loadMembers() {
+    if (!GROUP_ID) { toast('No group specified.', 'error'); return; }
+    try {
+      const res     = await fetch(`${API}/${GROUP_ID}/members`);
+      const members = await res.json();
+
+      // Also fetch subtitle
+      const gRes   = await fetch(`${API}?participantId=${ME_ID}`);
+      const groups = await gRes.json();
+      const group  = groups.find(g => g.id === GROUP_ID);
+      if (group) {
+        document.getElementById('groupSubtitle').textContent =
+          `Group #${group.groupNumber} · ${group.eventName} · ${members.length} member(s)`;
+      }
+
+      hide('loadingState');
+      show('contentArea');
+      renderMembers(members);
+    } catch {
+      toast('Failed to load members.', 'error');
+    }
+  }
+
+  function renderMembers(members) {
+    const list = document.getElementById('memberList');
+    members.forEach(m => {
+      const isMe   = m.participantId === ME_ID;
+      const row    = document.createElement('div');
+      row.className = 'member-row';
+      row.innerHTML = `
+        <div class="member-avatar-lg">${initials(m.fullName)}</div>
+        <div class="member-info">
+          <div class="member-name">
+            ${m.fullName}
+            ${isMe ? '<span style="color:var(--text-muted);font-size:0.78rem"> (you)</span>' : ''}
+          </div>
+          <div class="member-email">${m.email ?? ''}</div>
+        </div>
+        <div class="star-rating" title="Rating: ${(m.rating??0).toFixed(1)}">${starsHtml(m.rating)}</div>
+        ${m.role === 'leader'
+          ? `<span class="badge badge-leader">★ Leader</span>`
+          : `<span class="badge badge-member">Member</span>`
+        }
+        ${!isMe
+          ? `<a href="ReviewPage.html?participantId=${m.participantId}&groupId=${GROUP_ID}&name=${encodeURIComponent(m.fullName)}"
+                class="btn btn-ghost btn-sm">💬 Reviews</a>`
+          : ''
+        }
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function initials(name = '') {
+    const p = name.split(' ');
+    return (p[0][0] + (p[1]?.[0] || '')).toUpperCase();
+  }
+
+  function starsHtml(rating = 0) {
+    const r = Math.round(rating);
+    return Array.from({length: 5}, (_, i) => i < r ? '★' : '☆').join('');
+  }
+
+  function show(id) { document.getElementById(id).style.display = ''; }
+  function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+  function toast(msg, type = 'success') {
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.textContent = msg;
+    document.getElementById('toastContainer').appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+</script>
+</body>
+</html>
