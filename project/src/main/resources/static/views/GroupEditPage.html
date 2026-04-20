@@ -109,7 +109,7 @@
       const groups = await gRes.json();
       const group  = groups.find(g => g.id === GROUP_ID);
       if (group) {
-        document.getElementById('groupSubtitle').textContent = 'groupAAA'
+        document.getElementById('groupSubtitle').textContent = `Group #${group.groupNumber} — ${group.eventName}`;
         await loadCandidates(group.eventId);
       }
 
@@ -202,15 +202,24 @@
   }
 
   function saveChanges() {
-    if (!toRemove.size) {
-      toast('No members selected for removal.', 'error');
+    const memberIdsToAdd = [...document.querySelectorAll('#addCandidateList input:checked')]
+            .map(cb => parseInt(cb.value));
+
+    if (!toRemove.size && !memberIdsToAdd.length) {
+      toast('No changes made.', 'error');
       return;
     }
-    const names = currentMembers
-      .filter(m => toRemove.has(m.participantId))
-      .map(m => m.fullName).join(', ');
-    document.getElementById('confirmMsg').textContent =
-      `Remove: ${names} from the group?`;
+
+    const removeNames = currentMembers
+            .filter(m => toRemove.has(m.participantId))
+            .map(m => m.fullName).join(', ');
+
+    const msg = [
+      toRemove.size ? `Remove: ${removeNames}` : '',
+      memberIdsToAdd.length ? `Add ${memberIdsToAdd.length} member(s)` : ''
+    ].filter(Boolean).join(' | ');
+
+    document.getElementById('confirmMsg').textContent = msg + ' — confirm?';
     document.getElementById('confirmModal').classList.add('open');
     document.getElementById('confirmSaveBtn').onclick = doSave;
   }
