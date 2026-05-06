@@ -75,6 +75,20 @@ CREATE TABLE requests (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
+-- TABLE: applications (Organizer requests)
+-- ------------------------------------------------------------
+CREATE TABLE applications (
+    id                BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id           BIGINT UNSIGNED NOT NULL,
+    application_type  VARCHAR(50)     NOT NULL DEFAULT 'ORGANIZER_REQUEST',
+    status            ENUM('approved','pending','rejected') NOT NULL DEFAULT 'pending',
+    created_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_by_admin_id BIGINT UNSIGNED,
+    CONSTRAINT fk_application_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_application_admin FOREIGN KEY (approved_by_admin_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
 -- TABLE: tasks  (Užduotis)
 -- ------------------------------------------------------------
 CREATE TABLE tasks (

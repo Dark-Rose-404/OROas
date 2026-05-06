@@ -1,142 +1,158 @@
-//package com.app.controllers;
-//
-//import com.app.database.DatabaseConnection;
-//import com.app.models.User;
-//import com.app.util.HttpUtil;
-//import com.app.util.SessionManager;
-//import com.google.gson.Gson;
-//import com.sun.net.httpserver.HttpExchange;
-//import com.sun.net.httpserver.HttpHandler;
-//import org.mindrot.jbcrypt.BCrypt;
-//
-//import java.io.IOException;
-//import java.sql.*;
-//import java.util.*;
-//
-//public class UserController implements HttpHandler {
-//
-//    private final Gson gson = new Gson();
-//
-//    @Override
-//    public void handle(HttpExchange exchange) throws IOException {
-//        String method = exchange.getRequestMethod();
-//        String path = exchange.getRequestURI().getPath();
-//
-//        if ("OPTIONS".equals(method)) { HttpUtil.handleOptions(exchange); return; }
-//
-//        try {
-//            if (path.equals("/api/users") && "GET".equals(method)) {
-//                getAllUsers(exchange);
-//            } else if (path.matches("/api/users/\\d+") && "GET".equals(method)) {
-//                int id = Integer.parseInt(path.split("/")[3]);
-//                getUserById(exchange, id);
-//            } else if (path.equals("/api/users") && "POST".equals(method)) {
-//                createUser(exchange);
-//            } else if (path.matches("/api/users/\\d+") && "PUT".equals(method)) {
-//                int id = Integer.parseInt(path.split("/")[3]);
-//                updateUser(exchange, id);
-//            } else if (path.matches("/api/users/\\d+") && "DELETE".equals(method)) {
-//                int id = Integer.parseInt(path.split("/")[3]);
-//                deleteUser(exchange, id);
-//            } else {
-//                HttpUtil.sendError(exchange, 404, "Endpoint not found");
-//            }
-//        } catch (SQLException e) {
-//            HttpUtil.sendError(exchange, 500, "Database error: " + e.getMessage());
-//        }
-//    }
-//
-//    private void getAllUsers(HttpExchange exchange) throws IOException, SQLException {
-//        Connection conn = DatabaseConnection.getInstance().getConnection();
-//        List<Map<String, Object>> users = new ArrayList<>();
-//        try (Statement stmt = conn.createStatement();
-//             ResultSet rs = stmt.executeQuery("SELECT id, username, email, role FROM User")) {
-//            while (rs.next()) {
-//                Map<String, Object> u = new LinkedHashMap<>();
-//                u.put("id", rs.getInt("id"));
-//                u.put("username", rs.getString("username"));
-//                u.put("email", rs.getString("email"));
-//                u.put("role", rs.getString("role"));
-//                users.add(u);
-//            }
-//        }
-//        HttpUtil.sendJson(exchange, 200, users);
-//    }
-//
-//    private void getUserById(HttpExchange exchange, int id) throws IOException, SQLException {
-//        Connection conn = DatabaseConnection.getInstance().getConnection();
-//        try (PreparedStatement ps = conn.prepareStatement(
-//                "SELECT id, username, email, role FROM User WHERE id = ?")) {
-//            ps.setInt(1, id);
-//            try (ResultSet rs = ps.executeQuery()) {
-//                if (rs.next()) {
-//                    Map<String, Object> u = new LinkedHashMap<>();
-//                    u.put("id", rs.getInt("id"));
-//                    u.put("username", rs.getString("username"));
-//                    u.put("email", rs.getString("email"));
-//                    u.put("role", rs.getString("role"));
-//                    HttpUtil.sendJson(exchange, 200, u);
-//                } else {
-//                    HttpUtil.sendError(exchange, 404, "User not found");
-//                }
-//            }
-//        }
-//    }
-//
-//    private void createUser(HttpExchange exchange) throws IOException, SQLException {
-//        User user = HttpUtil.parseBody(exchange, User.class);
-//        if (user.getFirstName() == null || user.getEmail() == null || user.getPassword() == null) {
-//            HttpUtil.sendError(exchange, 400, "username, email and password are required");
-//            return;
-//        }
-//        String hashed = BCrypt.hashpw(user.getPassword(), BCrypt.gensalt());
-//        Connection conn = DatabaseConnection.getInstance().getConnection();
-//        try (PreparedStatement ps = conn.prepareStatement(
-//                "INSERT INTO User (username, email, password_hash, role) VALUES (?, ?, ?, ?)",
-//                Statement.RETURN_GENERATED_KEYS)) {
-//            ps.setString(1, user.getFirstName());
-//            ps.setString(2, user.getEmail());
-//            ps.setString(3, hashed);
-//            ps.setString(4, user.getUserType() != null ? user.getUserType().toString() : "participant");
-//            ps.executeUpdate();
-//            try (ResultSet keys = ps.getGeneratedKeys()) {
-//                if (keys.next()) {
-//                    Map<String, Object> result = new HashMap<>();
-//                    result.put("id", keys.getInt(1));
-//                    result.put("message", "User created");
-//                    HttpUtil.sendJson(exchange, 201, result);
-//                }
-//            }
-//        }
-//    }
-//
-//    private void updateUser(HttpExchange exchange, int id) throws IOException, SQLException {
-//        User user = HttpUtil.parseBody(exchange, User.class);
-//        Connection conn = DatabaseConnection.getInstance().getConnection();
-//        try (PreparedStatement ps = conn.prepareStatement(
-//                "UPDATE User SET username = ?, email = ? WHERE id = ?")) {
-//            ps.setString(1, user.getFirstName());
-//            ps.setString(2, user.getEmail());
-//            ps.setInt(3, id);
-//            int rows = ps.executeUpdate();
-//            if (rows > 0) {
-//                HttpUtil.sendJson(exchange, 200, Map.of("message", "User updated"));
-//            } else {
-//                HttpUtil.sendError(exchange, 404, "User not found");
-//            }
-//        }
-//    }
-//
-//    private void deleteUser(HttpExchange exchange, int id) throws IOException, SQLException {
-//        Connection conn = DatabaseConnection.getInstance().getConnection();
-//        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM User WHERE id = ?")) {
-//            ps.setInt(1, id);
-//            int rows = ps.executeUpdate();
-//            if (rows > 0) {
-//                HttpUtil.sendJson(exchange, 200, Map.of("message", "User deleted"));
-//            } else {
-//                HttpUtil.sendError(exchange, 404, "User not found");
-//            }
-//        }
-//    }
-//}
+package com.app.controllers;
+
+import com.app.models.Application;
+import com.app.models.User;
+import com.app.repositories.ApplicationRepository;
+import com.app.repositories.UserRepository;
+import org.mindrot.jbcrypt.BCrypt;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class UserController {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private ApplicationRepository applicationRepository;
+
+    // ============================================================
+    // NAVIGATION & MAIN
+    // ============================================================
+
+    @GetMapping("/")
+    public String requestLoginPage() {
+        return "redirect:/login";
+    }
+
+    @GetMapping("/main")
+    public String openMainPage(HttpSession session, Model model) {
+        String userName = (String) session.getAttribute("userName");
+        if (userName == null) return "redirect:/login";
+        
+        model.addAttribute("userName", userName);
+        return "MainPage";
+    }
+
+    // ============================================================
+    // LOGIN FLOW
+    // ============================================================
+
+    @GetMapping("/login")
+    public String openLoginPage() {
+        // 3. UserController - open() - LoginPage
+        return "LoginPage";
+    }
+
+    // 5. LoginPage - validateUser() - UserController
+    @PostMapping("/login")
+    public String validateUser(@RequestParam String email, @RequestParam String password, 
+                               HttpSession session, RedirectAttributes redirectAttributes) {
+        // 6. UserController - checkUserInfo() - User(entity)
+        User user = checkUserInfo(email, password);
+        
+        if (user != null) {
+            // Store comprehensive user info in session for future use
+            session.setAttribute("userId", user.getId());
+            session.setAttribute("userName", user.getFirstName());
+            session.setAttribute("userLastName", user.getLastName());
+            session.setAttribute("userRole", user.getUserType().toString());
+            session.setAttribute("userEmail", user.getEmail());
+            
+            // 8. UserController - open() - MainPage
+            return "redirect:/main";
+        } else {
+            // 9. UserController - reply display error message - LoginPage
+            redirectAttributes.addFlashAttribute("errorMessage", "Invalid email or password");
+            return "redirect:/login";
+        }
+    }
+
+    private User checkUserInfo(String email, String password) {
+        return userRepository.findByEmail(email)
+                .filter(u -> BCrypt.checkpw(password, u.getPassword()))
+                .orElse(null);
+    }
+
+    // ============================================================
+    // LOGOUT FLOW
+    // ============================================================
+
+    // 2. MainPage - logoutRequest() - UserController
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.invalidate();
+        // 3. UserController - open() - LoginPage
+        return "redirect:/login";
+    }
+
+    // ============================================================
+    // REGISTRATION FLOW
+    // ============================================================
+
+    // 2. Login - requestRegisterPage() - UserController
+    @GetMapping("/register")
+    public String requestRegisterPage(Model model) {
+        // 3. UserController - open() - RegisterPage
+        model.addAttribute("user", new User());
+        return "RegisterPage"; 
+    }
+
+    // 5. RegisterPage - checkValidation - UserController
+    @PostMapping("/register")
+    public String checkValidation(@ModelAttribute User user, RedirectAttributes redirectAttributes) {
+        // 6. UserController - validate() - UserController
+        String error = validate(user);
+        
+        if (error == null) {
+            // 7. UserController - addUser() - User(entity)
+            addUser(user);
+            
+            // 9. UserController - checkSelectedRole() - UserController
+            if (user.getUserType() == User.UserType.organizer) {
+                // 10. UserController - saveOrganizersRequest() - Application(entity)
+                saveRoleApplication(user);
+            }
+            
+            // 12. UserController - open() - LoginPage
+            redirectAttributes.addFlashAttribute("successMessage", "Registration successful!");
+            return "redirect:/login";
+        } else {
+            // 13. UserController - reply show error message - RegisterPage
+            redirectAttributes.addFlashAttribute("errorMessage", error);
+            return "redirect:/register";
+        }
+    }
+
+    // 6. UserController - validate() - UserController
+    private String validate(User user) {
+        if (user.getEmail() == null || user.getEmail().isEmpty()) return "Email is required";
+        if (user.getPassword() == null || user.getPassword().length() < 6) return "Password must be at least 6 characters";
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) return "Email already in use";
+        return null;
+    }
+
+    // 7. UserController - addUser() - User(entity)
+    private void addUser(User user) {
+        String hashedPassword = BCrypt.hashpw(user.getPassword(), BCrypt.gensalt());
+        user.setPassword(hashedPassword);
+        userRepository.save(user);
+        // 8. User(entity) - reply success - UserController (Implicitly done by save)
+    }
+
+    // 10. UserController - saveRoleApplication() - Application(entity)
+    private void saveRoleApplication(User user) {
+        Application app = new Application(user);
+        app.setApplicationType(user.getUserType().toString().toUpperCase() + "_REQUEST");
+        applicationRepository.save(app);
+        // 11. Application(entity) - reply success - UserController (Implicitly done by save)
+    }
+}

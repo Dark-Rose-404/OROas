@@ -1,0 +1,18 @@
+# Maven compiled files
+target/
+**/target/
+
+# IDE settings
+.idea/
+*.iml
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
+
+# Docker data (jei tokie atsirastų)
+db_data/
