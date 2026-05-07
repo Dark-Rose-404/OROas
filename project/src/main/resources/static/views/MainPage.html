@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,7 +16,12 @@
             --text-muted: #94a3b8;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
             font-family: 'Outfit', sans-serif;
             background: var(--bg);
@@ -79,22 +85,26 @@
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
+
         .btn-secondary:hover {
             background: rgba(255, 255, 255, 0.1);
         }
     </style>
 </head>
+
 <body>
 
-<div class="main-container">
-    <h1>Hello, <span th:text="${userName}">User</span>!</h1>
-    <p>Welcome back to OrientApp. We are glad to see you here.</p>
-    
-    <div class="btn-group">
-        <a href="/groups" class="btn">My Groups</a>
-        <a href="/logout" class="btn btn-secondary">Logout</a>
+    <div class="main-container">
+        <h1>Hello, <span th:text="${userName}">User</span>!</h1>
+        <p>Welcome back to Oras'as. We are glad to see you here.</p>
+
+        <div class="btn-group">
+            <a href="/profile" class="btn">Profile</a>
+            <a href="/groups" class="btn btn-secondary">My Groups</a>
+            <a href="/logout" class="btn btn-secondary">Logout</a>
+        </div>
     </div>
-</div>
 
 </body>
+
 </html>

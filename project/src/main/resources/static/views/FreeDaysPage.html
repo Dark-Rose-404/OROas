@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Free Days - OROas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success: #10b981;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --accent: #818cf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 2rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 2.5rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1.5rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .alert-success { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .alert-error { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: var(--danger-hover); transform: translateY(-2px); }
+
+        .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: var(--border); }
+
+        .days-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1rem;
+        }
+
+        .day-card {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 1.25rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .day-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+        }
+
+        .day-date {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .day-remove-btn {
+            display: none; /* Hidden by default, shown in remove mode */
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            width: 100%;
+        }
+
+        /* Modal / Selection Mode Styles */
+        #addForm {
+            display: none;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--primary);
+            margin-bottom: 2rem;
+            animation: slideDown 0.4s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        input[type="date"] {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 0.75rem;
+            border-radius: 10px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        input[type="date"]:focus {
+            border-color: var(--primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+
+        .back-link {
+            margin-top: 2rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: color 0.3s ease;
+        }
+
+        .back-link:hover { color: var(--text); }
+
+        /* Remove Mode Active Class */
+        .remove-mode-active .day-remove-btn {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Free Days</h1>
+            <span th:text="${userName}" style="color: var(--accent); font-weight: 600;">Username</span>
+        </div>
+
+        <!-- Success/Error Messages -->
+        <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+        <!-- Mode Controls -->
+        <div class="controls">
+            <button class="btn btn-primary" id="addModeBtn" onclick="toggleAddMode()">
+                <span>+</span> Add Free Day
+            </button>
+            <button class="btn btn-danger" id="removeModeBtn" onclick="toggleRemoveMode()">
+                <span>×</span> Remove Free Days
+            </button>
+        </div>
+
+        <!-- Add Form (enabled by selection) -->
+        <div id="addForm">
+            <h3>Select a Date</h3>
+            <form action="/profile/freedays/add" method="POST" class="form-group">
+                <input type="date" name="date" required th:min="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}">
+                <button type="submit" class="btn btn-primary">Save Day</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleAddMode()">Cancel</button>
+            </form>
+        </div>
+
+        <!-- Days List -->
+        <div th:if="${#lists.isEmpty(freeDays)}" class="empty-state">
+            <p>You haven't set any free days yet.</p>
+        </div>
+
+        <div class="days-list" id="daysList">
+            <div th:each="day : ${freeDays}" class="day-card">
+                <span class="day-date" th:text="${#temporals.format(day.date, 'MMM dd, yyyy')}">Oct 24, 2023</span>
+                <form th:action="@{/profile/freedays/remove/{id}(id=${day.id})}" method="POST" onsubmit="return confirmRemoval()">
+                    <button type="submit" class="day-remove-btn">Delete</button>
+                </form>
+            </div>
+        </div>
+
+        <a href="/profile" class="back-link">
+            ← Back to Profile
+        </a>
+    </div>
+
+    <script>
+        function toggleAddMode() {
+            const form = document.getElementById('addForm');
+            const btn = document.getElementById('addModeBtn');
+            const isVisible = form.style.display === 'block';
+            
+            form.style.display = isVisible ? 'none' : 'block';
+            btn.classList.toggle('btn-secondary', !isVisible);
+            
+            // Disable remove mode if opening add mode
+            if (!isVisible) {
+                document.getElementById('daysList').classList.remove('remove-mode-active');
+                document.getElementById('removeModeBtn').innerText = '× Remove Free Days';
+                document.getElementById('removeModeBtn').classList.remove('btn-secondary');
+            }
+        }
+
+        function toggleRemoveMode() {
+            const list = document.getElementById('daysList');
+            const btn = document.getElementById('removeModeBtn');
+            const isActive = list.classList.contains('remove-mode-active');
+            
+            list.classList.toggle('remove-mode-active');
+            btn.innerText = isActive ? '× Remove Free Days' : 'Done Removing';
+            btn.classList.toggle('btn-secondary', !isActive);
+            
+            // Disable add mode if opening remove mode
+            if (!isActive) {
+                document.getElementById('addForm').style.display = 'none';
+                document.getElementById('addModeBtn').classList.remove('btn-secondary');
+            }
+        }
+
+        function confirmRemoval() {
+            return confirm("Are you sure you want to remove this free day?");
+        }
+    </script>
+</body>
+</html>
