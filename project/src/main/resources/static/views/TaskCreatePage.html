@@ -1,9 +1,195 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <title>Create</title>
+    <title>Create Task</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            width: 700px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            height: 120px;
+        }
+
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        #map {
+            height: 400px;
+            width: 100%;
+        }
+    </style>
 </head>
+
 <body>
+
+<div class="container">
+
+    <h1>Create New Task</h1>
+
+    <form th:action="@{/tasks/create}" th:object="${task}" method="post">
+
+        <div class="form-group">
+            <label>Number</label>
+            <input type="number" th:field="*{number}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Description</label>
+            <textarea th:field="*{description}" required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Category</label>
+            <select th:field="*{category}" required>
+                <option value="">Select category</option>
+                <option th:each="cat : ${categories}"
+                        th:value="${cat}"
+                        th:text="${cat}">
+                </option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Difficulty</label>
+            <input type="number" step="0.1" th:field="*{difficulty}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Points</label>
+            <input type="number" step="0.1" th:field="*{points}" required>
+        </div>
+
+        <div class="form-group">
+            <label>Address search</label>
+            <input id="searchBox" type="text" placeholder="Search location...">
+        </div>
+
+        <div class="form-group">
+            <label>Pick location</label>
+            <div id="map"></div>
+        </div>
+
+        <div class="form-group">
+            <label>Coordinate X (lat)</label>
+            <input type="text" id="coordinateX" th:field="*{coordinateX}" hidden>
+        </div>
+
+        <div class="form-group">
+            <label>Coordinate Y (lng)</label>
+            <input type="text" id="coordinateY" th:field="*{coordinateY}" hidden>
+        </div>
+
+        <button type="submit">Create Task</button>
+
+    </form>
+
+</div>
+
+<!-- Google Maps + Places API -->
+<script
+
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&libraries=places&callback=initMap"
+        async
+        defer>
+</script>
+
+<script>
+    let map;
+    let marker;
+    let autocomplete;
+
+    function initMap() {
+        const defaultPos = { lat: 54.6872, lng: 25.2797 };
+
+        map = new google.maps.Map(document.getElementById("map"), {
+            zoom: 12,
+            center: defaultPos,
+        });
+
+        map.addListener("click", (e) => {
+            setLocation(e.latLng.lat(), e.latLng.lng());
+        });
+
+        const input = document.getElementById("searchBox");
+
+        autocomplete = new google.maps.places.Autocomplete(input);
+        autocomplete.bindTo("bounds", map);
+
+        autocomplete.addListener("place_changed", () => {
+            const place = autocomplete.getPlace();
+            if (!place.geometry) return;
+
+            const lat = place.geometry.location.lat();
+            const lng = place.geometry.location.lng();
+
+            map.setCenter(place.geometry.location);
+            map.setZoom(15);
+
+            setLocation(lat, lng);
+
+            // SAFE address update
+            const addressInput = document.querySelector("[name='address']");
+            if (addressInput && place.formatted_address) {
+                addressInput.value = place.formatted_address;
+            }
+        });
+    }
+
+    function setLocation(lat, lng) {
+        document.getElementById("coordinateX").value = lat;
+        document.getElementById("coordinateY").value = lng;
+
+        if (marker) marker.setMap(null);
+
+        marker = new google.maps.Marker({
+            position: { lat, lng },
+            map: map
+        });
+    }
+</script>
+
 </body>
 </html>
