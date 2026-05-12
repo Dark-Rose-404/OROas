@@ -99,8 +99,8 @@ CREATE TABLE tasks (
     difficulty      DOUBLE          NOT NULL DEFAULT 1.0,
     points          DOUBLE          NOT NULL DEFAULT 0,
     address         VARCHAR(255),
-    coordinate_x    VARCHAR(100),
-    coordinate_y    VARCHAR(100),
+    coordinate_x    DOUBLE,
+    coordinate_y    DOUBLE,
     sequence_number INT             NOT NULL,
     creator_id      BIGINT UNSIGNED NOT NULL,   -- organizer (creator)
     supervisor_id   BIGINT UNSIGNED,            -- supervisor 0..*
@@ -241,7 +241,14 @@ INSERT INTO users (id, first_name, last_name, email, password, user_type) VALUES
       (3, 'Ona', 'Onaitė', 'ona@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'participant'),
       (4, 'Tomas', 'Tomaitis', 'tomas@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'participant'),
       (5, 'Laura', 'Lauraitė', 'laura@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'participant'),
-      (6, 'Marius', 'Mariukas', 'marius@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'organizer');
+      (6, 'Marius', 'Mariukas', 'marius@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'organizer'),
+      (7, 'Domas', 'Domaitis', 'domas@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'supervisor'),
+      (8, 'Lina', 'Linaite', 'lina@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'supervisor'),
+      (9, 'Lukas', 'Lukaitis', 'lukas@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'supervisor');
+
+INSERT INTO supervisors (id) VALUES (7);
+INSERT INTO supervisors (id) VALUES (8);
+INSERT INTO supervisors (id) VALUES (9);
 
 -- Participants
 INSERT INTO participants (id, rating) VALUES (1, 4.5), (2, 3.0), (3, 5.0), (4, 2.5), (5, 4.0);

@@ -14,4 +14,18 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     // Tasks created by organizer
     @Query("SELECT t FROM Task t WHERE t.creatorId = :creatorId")
     List<Task> getAll(@Param("creatorId") Long creatorId);
+
+    default Task createTask(Task task) {
+        return save(task);
+    }
+
+    default Task update(Task task) {
+        return save(task);
+    }
+
+    default Task get(Long id) {
+        return findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Task not found: " + id));
+    }
 }

@@ -26,10 +26,10 @@ public class Task implements Serializable {
     private String address;
 
     @Column(name = "coordinate_x")
-    private String coordinateX;
+    private Double coordinateX;
 
     @Column(name = "coordinate_y")
-    private String coordinateY;
+    private Double coordinateY;
 
     @Column(name = "sequence_number")
     private int sequenceNumber;
@@ -48,7 +48,7 @@ public class Task implements Serializable {
 
     public Task(Long id, int number, String description, Category category,
                 double difficulty, double points, String address,
-                String coordinateX, String coordinateY,
+                double coordinateX, double coordinateY,
                 int sequenceNumber, Long creatorId, Long supervisorId) {
         this.id = id;
         this.number = number;
@@ -124,19 +124,19 @@ public class Task implements Serializable {
         this.address = address;
     }
 
-    public String getCoordinateX() {
+    public Double getCoordinateX() {
         return coordinateX;
     }
 
-    public void setCoordinateX(String coordinateX) {
+    public void setCoordinateX(Double coordinateX) {
         this.coordinateX = coordinateX;
     }
 
-    public String getCoordinateY() {
+    public Double getCoordinateY() {
         return coordinateY;
     }
 
-    public void setCoordinateY(String coordinateY) {
+    public void setCoordinateY(Double coordinateY) {
         this.coordinateY = coordinateY;
     }
 
@@ -160,7 +160,7 @@ public class Task implements Serializable {
         return supervisorId;
     }
 
-    public void setSupervisorId(Long supervisorId) {
+    public void assignOverseer(Long supervisorId) {
         this.supervisorId = supervisorId;
     }
 }
