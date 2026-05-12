@@ -236,12 +236,12 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 -- Users
 INSERT INTO users (id, first_name, last_name, email, password, user_type) VALUES
-      (1, 'Jonas', 'Jonaitis', 'jonas@test.com', 'pass', 'participant'),
-      (2, 'Petras', 'Petraitis', 'petras@test.com', 'pass', 'participant'),
-      (3, 'Ona', 'Onaitė', 'ona@test.com', 'pass', 'participant'),
-      (4, 'Tomas', 'Tomaitis', 'tomas@test.com', 'pass', 'participant'),
-      (5, 'Laura', 'Lauraitė', 'laura@test.com', 'pass', 'participant'),
-      (6, 'Marius', 'Mariukas', 'marius@test.com', 'pass', 'organizer');
+      (1, 'Jonas', 'Jonaitis', 'jonas@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'participant'),
+      (2, 'Petras', 'Petraitis', 'petras@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'participant'),
+      (3, 'Ona', 'Onaitė', 'ona@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'participant'),
+      (4, 'Tomas', 'Tomaitis', 'tomas@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'participant'),
+      (5, 'Laura', 'Lauraitė', 'laura@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'participant'),
+      (6, 'Marius', 'Mariukas', 'marius@test.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.', 'organizer');
 
 -- Participants
 INSERT INTO participants (id, rating) VALUES (1, 4.5), (2, 3.0), (3, 5.0), (4, 2.5), (5, 4.0);
@@ -297,6 +297,13 @@ INSERT INTO registrations (participant_id, event_id, group_id) VALUES
                (3, 4, NULL),
                (4, 4, NULL),
                (5, 4, NULL);
+
+INSERT INTO tasks (id, number, description, category, difficulty, points, address, coordinate_x, coordinate_y, sequence_number, creator_id, supervisor_id) VALUES
+(1, 1, 'Find the first checkpoint and solve a logic puzzle', 'logical', 1.5, 10, 'Vilnius Old Town', '54.6872', '25.2797', 1, 6, NULL),
+(2, 2, 'Answer geography question at landmark', 'geography', 2.0, 15, 'Gedimino pr.', '54.6892', '25.2798', 2, 6, NULL),
+(3, 3, 'Complete math challenge', 'mathematics', 3.0, 20, 'Vingis Park', '54.6820', '25.2215', 3, 6, NULL),
+(4, 4, 'Creative team photo task', 'creative', 1.0, 5, 'Cathedral Square', '54.6853', '25.2878', 4, 6, NULL),
+(5, 5, 'Physical checkpoint activity', 'physical', 2.5, 25, 'Bernardine Garden', '54.6828', '25.2923', 5, 6, NULL);
 
 SET FOREIGN_KEY_CHECKS = 1;
 
