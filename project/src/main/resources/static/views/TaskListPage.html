@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Tasks</title>
+
+    <style>
+        .task-card {
+            border: 1px solid #ccc;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>My Tasks</h1>
+
+<p>Welcome, <span th:text="${userName}"></span></p>
+
+<a href="/tasks/create" class="btn btn-secondary">Create</a>
+
+<div th:if="${#lists.isEmpty(tasks)}">
+    <p>No tasks available.</p>
+</div>
+
+<div th:each="task : ${tasks}" class="task-card">
+
+    <h3>Task #<span th:text="${task.number}"></span></h3>
+
+    <p><strong>Description:</strong>
+        <span th:text="${task.description}"></span>
+    </p>
+
+    <p><strong>Category:</strong>
+        <span th:text="${task.category}"></span>
+    </p>
+
+    <p><strong>Difficulty:</strong>
+        <span th:text="${task.difficulty}"></span>
+    </p>
+
+    <p><strong>Points:</strong>
+        <span th:text="${task.points}"></span>
+    </p>
+
+    <p><strong>Address:</strong>
+        <span th:text="${task.address}"></span>
+    </p>
+
+    <p><strong>Coordinates:</strong>
+        <span th:text="${task.coordinateX}"></span>,
+        <span th:text="${task.coordinateY}"></span>
+    </p>
+
+    <p><strong>Sequence:</strong>
+        <span th:text="${task.sequenceNumber}"></span>
+    </p>
+
+</div>
+
+</body>
+</html>

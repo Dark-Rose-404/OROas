@@ -233,6 +233,7 @@
         <div class="topbar-nav">
             <a href="/MainPage" class="active">Events</a>
             <a href="/RegisteredEventsPage">My Events</a>
+            <a href="/tasks">My Tasks</a>
             <a href="/GroupPage">Groups</a>
             <a href="/ProfilePage">Profile</a>
             <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
@@ -296,7 +297,7 @@
         // ── Init ────────────────────────────────────────────────────
         document.addEventListener('DOMContentLoaded', () => {
             showEvents();
-
+            
             const msg = sessionStorage.getItem('toastMessage');
             const msgType = sessionStorage.getItem('toastType') || 'success';
             if (msg) {
@@ -444,9 +445,9 @@
         </div>
       </div>
       <div class="event-card-footer">
-        ${event.status === 'not_started'
-                    ? `<button class="btn btn-primary btn-sm" onclick="registerEvent(event, ${event.id})">Register</button>`
-                    : ''}
+        ${event.status === 'not_started' 
+            ? `<button class="btn btn-primary btn-sm" onclick="registerEvent(event, ${event.id})">Register</button>` 
+            : ''}
         <button class="btn btn-ghost btn-sm" onclick="viewEvent(${event.id})">View Details →</button>
       </div>
     `;
