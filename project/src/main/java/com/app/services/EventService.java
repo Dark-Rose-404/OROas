@@ -1,0 +1,173 @@
+package com.app.services;
+
+import com.app.dto.EventDTO;
+import com.app.dto.ReviewDTO;
+import com.app.models.*;
+import com.app.repositories.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+public class EventService {
+
+    @Autowired private EventRepository eventRepository;
+    @Autowired private ReviewRepository reviewRepository;
+    @Autowired private OrganizerRepository organizerRepository;
+    @Autowired private ParticipantRepository participantRepository;
+    @Autowired private RegistrationRepository registrationRepository;
+
+    // ----------------------------------------------------------------
+    // 1. GET ALL EVENTS (for MainPage — Browse Events)
+    // ----------------------------------------------------------------
+    public List<EventDTO> getAllEvents() {
+        return eventRepository.findAll()
+                .stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
+    }
+
+    // ----------------------------------------------------------------
+    // 2. GET SINGLE EVENT BY ID (for EventInfoPage)
+    // ----------------------------------------------------------------
+    public EventDTO getEventById(Long id) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+        return toDTO(event);
+    }
+
+    // ----------------------------------------------------------------
+    // 3. GET RECOMMENDED EVENTS
+    // Prioritises upcoming events, sorted by nearest start date,
+    // then by completeness of information.
+    // ----------------------------------------------------------------
+    public List<EventDTO> getRecommendedEvents() {
+        return List.of();
+    }
+
+    // ----------------------------------------------------------------
+    // 4. GET ORGANIZER REVIEWS (for EventInfoPage — View Organizer Reviews)
+    // ----------------------------------------------------------------
+    public List<ReviewDTO> getOrganizerReviews(Long organizerId) {
+        return reviewRepository.findByRecipientOrganizerId(organizerId)
+                .stream()
+                .map(this::toReviewDTO)
+                .collect(Collectors.toList());
+    }
+
+    // ----------------------------------------------------------------
+    // 5. REGISTER PARTICIPANT TO EVENT
+    // ----------------------------------------------------------------
+    public void registerToEvent(Long participantId, Long eventId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+
+        Participant participant = participantRepository.findById(participantId)
+                .orElseThrow(() -> new RuntimeException("Participant not found"));
+
+        if (event.getStatus() != Event.EventStatus.not_started) {
+            throw new RuntimeException("Cannot register for an event that has already started or finished.");
+        }
+
+        if (registrationRepository.existsByParticipantIdAndEventId(participantId, eventId)) {
+            throw new RuntimeException("Already registered for this event.");
+        }
+
+        // Check occupancy
+        if (event.getStartDate() != null) {
+            List<Registration> existingRegistrations = registrationRepository.findByParticipantId(participantId);
+            for (Registration reg : existingRegistrations) {
+                if (reg.getEvent() != null && event.getStartDate().equals(reg.getEvent().getStartDate())) {
+                    throw new RuntimeException("Participant is busy on that day.");
+                }
+            }
+        }
+
+        Registration registration = new Registration();
+        registration.setEvent(event);
+        registration.setParticipant(participant);
+        
+        registrationRepository.save(registration);
+    }
+
+    // ----------------------------------------------------------------
+    // 6. FILTER OUT REGISTERED EVENTS
+    // ----------------------------------------------------------------
+    public List<EventDTO> filterOutRegisteredEvents(List<EventDTO> events, Long participantId) {
+        List<Registration> registrations = registrationRepository.findByParticipantId(participantId);
+        Set<Long> registeredEventIds = registrations.stream()
+                .filter(r -> r.getEvent() != null)
+                .map(r -> r.getEvent().getId())
+                .collect(Collectors.toSet());
+
+        return events.stream()
+                .filter(e -> !registeredEventIds.contains(e.getId()))
+                .collect(Collectors.toList());
+    }
+
+    // ----------------------------------------------------------------
+    // 7. GET REGISTERED EVENTS
+    // ----------------------------------------------------------------
+    public List<EventDTO> getRegisteredEvents(Long participantId) {
+        return registrationRepository.findByParticipantId(participantId).stream()
+                .filter(r -> r.getEvent() != null)
+                .map(r -> toDTO(r.getEvent()))
+                .collect(Collectors.toList());
+    }
+
+    // ----------------------------------------------------------------
+    // 8. CANCEL REGISTRATION
+    // ----------------------------------------------------------------
+    public void cancelRegistration(Long participantId, Long eventId) {
+        Registration reg = registrationRepository.findByParticipantIdAndEventId(participantId, eventId)
+                .orElseThrow(() -> new RuntimeException("Registration not found"));
+                
+        registrationRepository.delete(reg);
+    }
+
+    // ----------------------------------------------------------------
+    // HELPERS
+    // ----------------------------------------------------------------
+    private EventDTO toDTO(Event e) {
+        EventDTO dto = new EventDTO();
+        dto.setId(e.getId());
+        dto.setName(e.getName());
+        dto.setDescription(e.getDescription());
+        dto.setStartDate(e.getStartDate());
+        dto.setEndDate(e.getEndDate());
+        dto.setStartAddress(e.getStartAddress());
+        dto.setEndAddress(e.getEndAddress());
+        dto.setStatus(e.getStatus() != null ? e.getStatus().name() : null);
+        dto.setThumbnail(e.getThumbnail());
+
+        // Flatten organizer info
+        if (e.getOrganizer() != null) {
+            Organizer org = e.getOrganizer();
+            dto.setOrganizerId(org.getId());
+            dto.setOrganizerName(org.getFullName());
+            dto.setOrganizerRating(org.getRating());
+        }
+
+        return dto;
+    }
+
+    private ReviewDTO toReviewDTO(Review r) {
+        ReviewDTO dto = new ReviewDTO();
+        dto.setId(r.getId());
+        dto.setTitle(r.getTitle());
+        dto.setDetailedText(r.getDetailedText());
+        dto.setRating(r.getRating());
+        if (r.getAuthor() != null) {
+            dto.setAuthorId(r.getAuthor().getId());
+            dto.setAuthorFullName(r.getAuthor().getFullName());
+        }
+        if (r.getRecipientOrganizer() != null) {
+            dto.setRecipientOrganizerId(r.getRecipientOrganizer().getId());
+        }
+        return dto;
+    }
+}

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Event Registration — Event Management</title>
+    <link rel="stylesheet" href="../css/groups.css" />
+    <style>
+        .registration-container {
+            max-width: 600px;
+            margin: 2rem auto;
+        }
+        .event-details {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: var(--surface-2);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            animation: fadeUp 0.35s ease both;
+        }
+        .event-details h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.5rem;
+            color: var(--green);
+            margin-bottom: 1.25rem;
+        }
+        .event-details p {
+            margin-bottom: 0.75rem;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+        .event-details p strong {
+            color: var(--text);
+            display: inline-block;
+            width: 100px;
+        }
+        .actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            animation: fadeUp 0.35s ease both;
+            animation-delay: 0.1s;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ── Top navigation ─────────────────────────────────────── -->
+    <nav class="topbar">
+        <a class="topbar-brand" href="#">⬡ OrientApp</a>
+        <div class="topbar-nav">
+            <a href="MainPage.html" class="active">Events</a>
+            <a href="RegisteredEventsPage.html">My Events</a>
+            <a href="GroupPage.html">Groups</a>
+            <a href="ProfilePage.html">Profile</a>
+        </div>
+    </nav>
+
+    <!-- ── Page Content ───────────────────────────────────────── -->
+    <main class="page-wrapper registration-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Event <span>Registration</span></h1>
+                <p class="page-subtitle">Review event details before confirming your registration.</p>
+            </div>
+        </div>
+
+        <div id="loading" style="display:flex;justify-content:center;padding:2rem;">
+            <div class="spinner"></div>
+        </div>
+
+        <div id="eventContent" style="display: none;">
+            <div class="event-details">
+                <h2 id="eventName">Loading...</h2>
+                <p><strong>Description:</strong> <span id="eventDesc"></span></p>
+                <p><strong>Dates:</strong> <span id="eventDates"></span></p>
+                <p><strong>Location:</strong> <span id="eventLocation"></span></p>
+                <p><strong>Organizer:</strong> <span id="eventOrganizer"></span></p>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-ghost" onclick="cancelRegistration()">Cancel</button>
+                <button class="btn btn-primary" id="confirmBtn" onclick="confirmRegistration()">Confirm Registration</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── Toast container ────────────────────────────────────── -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const eventId = urlParams.get('eventId');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!eventId) {
+                toast('No event ID provided.', 'error');
+                setTimeout(() => window.location.href = 'MainPage.html', 2000);
+                return;
+            }
+            loadEventData();
+        });
+
+        async function loadEventData() {
+            try {
+                const res = await fetch(`/api/events/${eventId}`);
+                if (!res.ok) throw new Error('Failed to load event details');
+                const event = await res.json();
+
+                document.getElementById('eventName').textContent = event.name || 'Untitled Event';
+                document.getElementById('eventDesc').textContent = event.description || 'No description available.';
+                document.getElementById('eventDates').textContent = formatDateRange(event.startDate, event.endDate);
+                document.getElementById('eventLocation').textContent = event.startAddress || 'TBA';
+                document.getElementById('eventOrganizer').textContent = event.organizerName || 'Unknown';
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('eventContent').style.display = 'block';
+            } catch (err) {
+                toast(err.message, 'error');
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        async function confirmRegistration() {
+            const btn = document.getElementById('confirmBtn');
+            btn.disabled = true;
+            btn.textContent = 'Confirming...';
+
+            try {
+                const res = await fetch(`/api/user/events/${eventId}/register`, {
+                    method: 'POST'
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.error || 'Registration failed');
+                }
+
+                sessionStorage.setItem('toastMessage', data.message || 'Successfully registered!');
+                sessionStorage.setItem('toastType', 'success');
+                window.location.href = 'MainPage.html';
+
+            } catch (err) {
+                sessionStorage.setItem('toastMessage', err.message);
+                sessionStorage.setItem('toastType', 'error');
+                window.location.href = 'MainPage.html';
+            }
+        }
+
+        function cancelRegistration() {
+            window.location.href = 'MainPage.html';
+        }
+
+        function formatDateRange(start, end) {
+            if (!start && !end) return 'TBA';
+            const opts = { year: 'numeric', month: 'short', day: 'numeric' };
+            const s = start ? new Date(start).toLocaleDateString('en-US', opts) : '';
+            const e = end ? new Date(end).toLocaleDateString('en-US', opts) : '';
+            if (s && e && s !== e) return `${s} — ${e}`;
+            return s || e;
+        }
+
+        function toast(msg, type = 'success') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.textContent = msg;
+            document.getElementById('toastContainer').appendChild(t);
+            setTimeout(() => t.remove(), 3200);
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Details — Event Management</title>
+  <meta name="description" content="View detailed event information, organizer details, and community reviews." />
+  <link rel="stylesheet" href="../css/groups.css" />
+  <style>
+    /* ── Event detail page extensions ──────────────────────────── */
+    .detail-hero {
+      width: 100%;
+      height: 220px;
+      background: var(--surface-2);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      margin-bottom: 1.5rem;
+      position: relative;
+      border: 1px solid var(--border);
+    }
+    .detail-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .detail-hero .hero-placeholder {
+      color: var(--text-muted);
+      opacity: 0.35;
+    }
+
+    .status-pill-lg {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.3rem 0.75rem;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .status-not_started { background: rgba(74,222,128,0.15); color: var(--green); }
+    .status-started     { background: rgba(251,191,36,0.15); color: var(--amber); }
+    .status-finished    { background: var(--surface-2); color: var(--text-muted); }
+    .status-cancelled   { background: rgba(248,113,113,0.12); color: var(--red); }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 768px) {
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+
+    .detail-main { display: flex; flex-direction: column; gap: 1.25rem; }
+
+    .info-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      animation: fadeUp 0.35s ease both;
+    }
+
+    .info-block-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.6rem;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.5rem 0;
+      font-size: 0.88rem;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row .info-icon {
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+    .info-row .info-label {
+      color: var(--text-muted);
+      font-weight: 500;
+      min-width: 90px;
+      flex-shrink: 0;
+    }
+    .info-row .info-value {
+      color: var(--text);
+      font-weight: 400;
+      word-break: break-word;
+    }
+
+    .description-text {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      white-space: pre-line;
+    }
+
+    /* Sidebar */
+    .detail-sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+    .organizer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      animation: fadeUp 0.4s ease both;
+    }
+    .organizer-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .organizer-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 2px solid var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--green);
+      flex-shrink: 0;
+    }
+    .organizer-info { flex: 1; min-width: 0; }
+    .organizer-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+    .organizer-role {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .organizer-rating {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .organizer-rating .star-rating { font-size: 0.9rem; }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .action-stack .btn { justify-content: center; width: 100%; }
+
+    /* Reviews section on this page */
+    .reviews-section {
+      animation: fadeUp 0.45s ease both;
+    }
+    .reviews-section .section-heading {
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Top navigation ─────────────────────────────────────── -->
+<nav class="topbar">
+  <a class="topbar-brand" href="#">⬡ OrientApp</a>
+  <div class="topbar-nav">
+    <a href="MainPage.html" class="active">Events</a>
+    <a href="GroupPage.html">Groups</a>
+    <a href="ProfilePage.html">Profile</a>
+  </div>
+</nav>
+
+<!-- ── Page ───────────────────────────────────────────────── -->
+<main class="page-wrapper">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" id="eventTitle">Loading…</h1>
+      <p class="page-subtitle" id="eventSubtitle"></p>
+    </div>
+    <div style="display:flex;gap:0.5rem;">
+      <a href="MainPage.html" class="btn btn-ghost">← Back to Events</a>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div id="loading" style="display:flex;justify-content:center;padding:4rem;">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Error state -->
+  <div id="errorState" class="empty-state" style="display:none;">
+    <div class="icon">⚠️</div>
+    <h3>Event not found</h3>
+    <p>The requested event could not be loaded.</p>
+    <br/>
+    <a href="MainPage.html" class="btn btn-primary">Browse Events</a>
+  </div>
+
+  <!-- ── Main content ──────────────────────────────────────── -->
+  <div id="contentArea" style="display:none;">
+
+    <!-- Hero image -->
+    <div class="detail-hero" id="heroArea">
+      <span class="hero-placeholder">🏔️</span>
+    </div>
+
+    <div class="detail-grid">
+
+      <!-- Left column — event details -->
+      <div class="detail-main">
+
+        <!-- Info block: Key Details -->
+        <div class="info-block" style="animation-delay:0.05s">
+          <p class="info-block-title">Event Details</p>
+          <div class="info-row">
+            <span class="info-icon">📅</span>
+            <span class="info-label">Date</span>
+            <span class="info-value" id="infoDate">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-icon">📍</span>
+            <span class="info-label">Start</span>
+            <span class="info-value" id="infoStartAddr">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-icon">🏁</span>
+            <span class="info-label">Finish</span>
+            <span class="info-value" id="infoEndAddr">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-icon">🔖</span>
+            <span class="info-label">Status</span>
+            <span class="info-value" id="infoStatus">—</span>
+          </div>
+        </div>
+
+        <!-- Info block: Description -->
+        <div class="info-block" id="descriptionBlock" style="animation-delay:0.1s">
+          <p class="info-block-title">Description</p>
+          <p class="description-text" id="infoDescription">No description provided.</p>
+        </div>
+
+        <!-- ── Organizer Reviews section (initially hidden) ── -->
+        <div class="info-block reviews-section" id="reviewsSection" style="display:none;animation-delay:0.15s">
+          <p class="info-block-title">Organizer Reviews</p>
+
+          <div id="reviewsLoading" style="display:flex;justify-content:center;padding:2rem;">
+            <div class="spinner"></div>
+          </div>
+
+          <div id="reviewsEmpty" class="empty-state" style="display:none;padding:2rem 1rem;">
+            <div class="icon">💬</div>
+            <h3>No reviews yet</h3>
+            <p>Be the first to leave a review about this organizer.</p>
+          </div>
+
+          <div id="reviewsList" style="display:flex;flex-direction:column;gap:0.6rem;"></div>
+        </div>
+
+      </div>
+
+      <!-- Right column — sidebar -->
+      <div class="detail-sidebar">
+
+        <!-- Organizer card -->
+        <div class="organizer-card">
+          <p class="info-block-title">Organizer</p>
+          <div class="organizer-header">
+            <div class="organizer-avatar" id="organizerAvatar">?</div>
+            <div class="organizer-info">
+              <div class="organizer-name" id="organizerName">Loading…</div>
+              <div class="organizer-role">Event Organizer</div>
+            </div>
+          </div>
+          <div class="organizer-rating" id="organizerRating" style="display:none;">
+            <div class="star-rating" id="organizerStars"></div>
+            <span id="organizerRatingText"></span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="action-stack">
+          <button class="btn btn-primary" id="viewReviewsBtn" onclick="viewOrganizerReviews()">
+            💬 View Organizer Reviews
+          </button>
+          <a href="MainPage.html" class="btn btn-ghost">← Back to Events</a>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- ── Toast container ────────────────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────
+  const API_EVENTS = '/api/events';
+  const ME_ID = 1;
+
+  const params  = new URLSearchParams(window.location.search);
+  const EVENT_ID = parseInt(params.get('eventId'));
+
+  let currentEvent = null;
+
+  // ── Init ────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!EVENT_ID) {
+      hide('loading');
+      show('errorState');
+      return;
+    }
+    loadEvent();
+  });
+
+  /**
+   * Per sequence diagram:
+   * EventController.showEvent() → getEvent() → open EventInfoPage
+   */
+  async function loadEvent() {
+    try {
+      const res = await fetch(`${API_EVENTS}/${EVENT_ID}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Event not found');
+
+      currentEvent = data;
+      renderEventDetails(data);
+    } catch (e) {
+      hide('loading');
+      show('errorState');
+      toast(e.message, 'error');
+    }
+  }
+
+  function renderEventDetails(event) {
+    hide('loading');
+    show('contentArea');
+
+    // Title
+    document.getElementById('eventTitle').innerHTML =
+      `${event.name || 'Untitled Event'}`;
+    document.getElementById('eventSubtitle').textContent =
+      `Event #${event.id} · Full event information`;
+
+    // Hero
+    const hero = document.getElementById('heroArea');
+    if (event.thumbnail) {
+      hero.innerHTML = `<img src="${event.thumbnail}" alt="${event.name}" />`;
+    }
+    // Status pill on hero
+    const statusLabel = {
+      'not_started': 'Upcoming',
+      'started':     'In Progress',
+      'finished':    'Finished',
+      'cancelled':   'Cancelled'
+    }[event.status] || event.status || 'Unknown';
+
+    const pill = document.createElement('span');
+    pill.className = `status-pill-lg status-${event.status || 'not_started'}`;
+    pill.textContent = statusLabel;
+    hero.appendChild(pill);
+
+    // Details
+    document.getElementById('infoDate').textContent = formatDateRange(event.startDate, event.endDate);
+    document.getElementById('infoStartAddr').textContent = event.startAddress || '—';
+    document.getElementById('infoEndAddr').textContent = event.endAddress || '—';
+
+    const statusBadge = document.getElementById('infoStatus');
+    statusBadge.innerHTML = `<span class="badge badge-${statusBadgeClass(event.status)}">${statusLabel}</span>`;
+
+    // Description
+    const desc = document.getElementById('infoDescription');
+    desc.textContent = event.description || 'No description provided.';
+
+    // Organizer info
+    renderOrganizer(event);
+  }
+
+  function renderOrganizer(event) {
+    const name = event.organizerName || event.organizerFullName || 'Unknown Organizer';
+    const orgId = event.organizerId;
+
+    document.getElementById('organizerName').textContent = name;
+    document.getElementById('organizerAvatar').textContent = getInitials(name);
+
+    // If we have rating data
+    if (event.organizerRating != null) {
+      show('organizerRating');
+      document.getElementById('organizerStars').innerHTML = starsHtml(event.organizerRating);
+      document.getElementById('organizerRatingText').textContent =
+        `${event.organizerRating.toFixed(1)} / 5.0`;
+    }
+  }
+
+  // ── View Organizer Reviews ──────────────────────────────────
+  /**
+   * Per activity diagram:
+   * User can choose to view organizer reviews →
+   * System displays organizer reviews → process ends.
+   */
+  let reviewsLoaded = false;
+
+  function viewOrganizerReviews() {
+    const section = document.getElementById('reviewsSection');
+    const btn = document.getElementById('viewReviewsBtn');
+
+    if (section.style.display !== 'none') {
+      // Toggle off
+      section.style.display = 'none';
+      btn.innerHTML = '💬 View Organizer Reviews';
+      return;
+    }
+
+    // Show section
+    show('reviewsSection');
+    btn.innerHTML = '💬 Hide Organizer Reviews';
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    if (!reviewsLoaded) {
+      loadOrganizerReviews();
+    }
+  }
+
+  async function loadOrganizerReviews() {
+    try {
+      // Call EventController: GET /api/events/{id}/organizer/reviews
+      const res = await fetch(`${API_EVENTS}/${EVENT_ID}/organizer/reviews`);
+      const reviews = await res.json();
+
+      hide('reviewsLoading');
+      reviewsLoaded = true;
+
+      if (!reviews.length) {
+        show('reviewsEmpty');
+        return;
+      }
+
+      renderReviews(reviews);
+    } catch {
+      hide('reviewsLoading');
+      toast('Failed to load organizer reviews.', 'error');
+    }
+  }
+
+  function renderReviews(reviews) {
+    const container = document.getElementById('reviewsList');
+    container.innerHTML = '';
+    reviews.forEach((r, i) => {
+      const card = document.createElement('div');
+      card.className = 'review-card';
+      card.style.animationDelay = `${i * 0.06}s`;
+      card.innerHTML = `
+        <div class="review-header">
+          <span class="review-title">${r.title || 'Untitled Review'}</span>
+          <div class="star-rating">${starsHtml(r.rating)}</div>
+        </div>
+        ${r.detailedText
+          ? `<p class="review-body">${r.detailedText}</p>`
+          : ''}
+        <p class="review-author">by ${r.authorName || 'Anonymous'}</p>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────
+  function formatDateRange(start, end) {
+    if (!start && !end) return '—';
+    const opts = { year: 'numeric', month: 'short', day: 'numeric' };
+    const s = start ? new Date(start).toLocaleDateString('en-US', opts) : '';
+    const e = end   ? new Date(end).toLocaleDateString('en-US', opts) : '';
+    if (s && e && s !== e) return `${s} — ${e}`;
+    return s || e;
+  }
+
+  function statusBadgeClass(status) {
+    return { 'not_started': 'success', 'started': 'leader', 'finished': 'member', 'cancelled': 'danger' }[status] || 'member';
+  }
+
+  function getInitials(name = '') {
+    const p = name.split(' ');
+    return (p[0]?.[0] || '?') + (p[1]?.[0] || '');
+  }
+
+  function starsHtml(rating = 0) {
+    const r = Math.round(rating);
+    return Array.from({length: 5}, (_, i) => i < r ? '★' : '☆').join('');
+  }
+
+  function show(id) { document.getElementById(id).style.display = ''; }
+  function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+  function toast(msg, type = 'success') {
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.textContent = msg;
+    document.getElementById('toastContainer').appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+</script>
+</body>
+</html>

@@ -1,110 +1,498 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Main Page — OrientApp</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Browse Events — Event Management</title>
+    <meta name="description"
+        content="Browse and discover upcoming orienteering events, view recommendations, and register." />
+    <link rel="stylesheet" href="../css/groups.css" />
     <style>
-        :root {
-            --primary: #6366f1;
-            --primary-hover: #4f46e5;
-            --bg: #0f172a;
-            --card-bg: #1e293b;
-            --text: #f8fafc;
-            --text-muted: #94a3b8;
+        /* ── Event-specific extensions (supplements groups.css) ──── */
+        .filter-bar {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: 'Outfit', sans-serif;
-            background: var(--bg);
+        .filter-bar .search-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 0.6rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 99px;
+            background: var(--surface);
             color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            transition: all var(--transition);
+        }
+
+        .filter-bar .search-input:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.1);
+        }
+
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 0.45rem 0.9rem;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all var(--transition);
+            white-space: nowrap;
+        }
+
+        .filter-chip:hover,
+        .filter-chip.active {
+            border-color: var(--green);
+            color: var(--green);
+            background: rgba(74, 222, 128, 0.06);
+        }
+
+        /* Event card overrides */
+        .event-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: border-color var(--transition), transform var(--transition);
+            animation: fadeUp 0.35s ease both;
+            cursor: pointer;
+        }
+
+        .event-card:hover {
+            border-color: var(--green-dark);
+            transform: translateY(-3px);
+        }
+
+        .event-card-thumb {
+            height: 140px;
+            background: var(--surface-2);
             display: flex;
             align-items: center;
             justify-content: center;
-            min-height: 100vh;
-            padding: 2rem;
-        }
-
-        .main-container {
-            text-align: center;
-            background: var(--card-bg);
-            padding: 4rem;
-            border-radius: 2rem;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            max-width: 600px;
-            width: 100%;
-            position: relative;
-        }
-
-        h1 {
             font-size: 3rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            background: linear-gradient(to right, #818cf8, #c084fc);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            position: relative;
+            overflow: hidden;
         }
 
-        p {
-            font-size: 1.25rem;
+        .event-card-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .event-card-thumb .thumb-placeholder {
             color: var(--text-muted);
-            margin-bottom: 2rem;
+            opacity: 0.4;
         }
 
-        .btn-group {
+        .status-pill {
+            position: absolute;
+            top: 0.6rem;
+            right: 0.6rem;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 99px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .status-not_started {
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--green);
+        }
+
+        .status-started {
+            background: rgba(251, 191, 36, 0.15);
+            color: var(--amber);
+        }
+
+        .status-finished {
+            background: var(--surface-2);
+            color: var(--text-muted);
+        }
+
+        .status-cancelled {
+            background: rgba(248, 113, 113, 0.12);
+            color: var(--red);
+        }
+
+        .event-card-body {
+            padding: 1.1rem 1.25rem 1.25rem;
             display: flex;
-            gap: 1rem;
-            justify-content: center;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex: 1;
         }
 
-        .btn {
-            display: inline-block;
-            padding: 0.75rem 2rem;
-            background: var(--primary);
-            color: white;
-            text-decoration: none;
-            border-radius: 0.75rem;
+        .event-card-name {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.25;
+        }
+
+        .event-card-desc {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            display: -webkit-box;
+
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .event-card-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: auto;
+        }
+
+        .event-card-meta span {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .event-card-meta strong {
+            color: var(--text);
             font-weight: 600;
-            transition: background 0.2s;
         }
 
-        .btn:hover {
-            background: var(--primary-hover);
+        .event-card-footer {
+            padding: 0.75rem 1.25rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
         }
 
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+        /* Recommendation badge */
+        .recommend-tag {
+            position: absolute;
+            top: 0.6rem;
+            left: 0.6rem;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 99px;
+            background: rgba(74, 222, 128, 0.18);
+            color: var(--green);
+            letter-spacing: 0.03em;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
         }
 
-        .btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.1);
+        /* Section divider */
+        .section-label {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin: 2rem 0 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
         }
     </style>
 </head>
 
 <body>
 
-    <div class="main-container">
-        <h1>Hello, <span th:text="${userName}">User</span>!</h1>
-        <p>Welcome back to Oras'as. We are glad to see you here.</p>
-
-        <div class="btn-group">
-            <a href="/profile" class="btn">Profile</a>
-            <a href="/groups" class="btn btn-secondary">My Groups</a>
-            <a href="/logout" class="btn btn-secondary">Logout</a>
+    <!-- ── Top navigation ─────────────────────────────────────── -->
+    <nav class="topbar">
+        <a class="topbar-brand" href="#">⬡ OrientApp</a>
+        <div class="topbar-nav">
+            <a href="MainPage.html" class="active">Events</a>
+            <a href="RegisteredEventsPage.html">My Events</a>
+            <a href="GroupPage.html">Groups</a>
+            <a href="ProfilePage.html">Profile</a>
         </div>
-    </div>
+    </nav>
 
+    <!-- ── Page ───────────────────────────────────────────────── -->
+    <main class="page-wrapper">
+
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Browse <span>Events</span></h1>
+                <p class="page-subtitle">Discover upcoming orienteering events and find your next challenge</p>
+            </div>
+        </div>
+
+        <!-- ── Filters ──────────────────────────────────────────── -->
+        <div class="filter-bar">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search by name…"
+                oninput="applyFilters()" />
+            <input type="date" id="dateSelect" class="search-input" onchange="applyFilters()" />
+        </div>
+
+        <!-- Loading state -->
+        <div id="loading" style="display:flex;justify-content:center;padding:4rem;">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Empty state -->
+        <div id="empty" class="empty-state" style="display:none;">
+            <div class="icon">📅</div>
+            <h3>No events found</h3>
+            <p>There are no events matching your criteria at the moment.</p>
+        </div>
+
+        <!-- Recommended events section -->
+        <div id="recommendedSection" style="display:none;">
+            <p class="section-label">⭐ Recommended for You</p>
+            <div class="card-grid" id="recommendedGrid"></div>
+        </div>
+
+        <!-- All events section -->
+        <div id="allEventsSection" style="display:none;">
+            <p class="section-label" id="allEventsLabel">All Events</p>
+            <div class="card-grid" id="eventsGrid"></div>
+        </div>
+
+    </main>
+
+    <!-- ── Toast container ────────────────────────────────────── -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ── Config ──────────────────────────────────────────────────
+        const API_EVENTS = '/api/events';
+        const ME_ID = 1; // In a real app comes from session/JWT
+
+        let allEvents = [];
+        let recommendedIds = new Set();
+
+        // ── Init ────────────────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', () => {
+            showEvents();
+            
+            const msg = sessionStorage.getItem('toastMessage');
+            const msgType = sessionStorage.getItem('toastType') || 'success';
+            if (msg) {
+                // slight delay to ensure container is ready and not immediately covered by rendering
+                setTimeout(() => toast(msg, msgType), 100);
+                sessionStorage.removeItem('toastMessage');
+                sessionStorage.removeItem('toastType');
+            }
+        });
+
+        /**
+         * showEvents() — Entry point per sequence diagram.
+         * Calls EventController.getAllEvents() and EventController.getRecommendedEvents(),
+         * then renders the events browsing page.
+         */
+        async function showEvents() {
+            try {
+                // 1. Fetch all events and recommendations from EventController (parallel)
+                const [eventsRes, recRes] = await Promise.all([
+                    fetch(API_EVENTS),
+                    fetch(API_EVENTS + '/recommendations')
+                ]);
+
+                const eventsData = await eventsRes.json();
+                if (!eventsRes.ok) throw new Error(eventsData.error || 'Failed to load events');
+                allEvents = eventsData;
+
+                // 2. Process server-generated recommendations
+                const recData = await recRes.json();
+                recommendedIds = new Set(recData.map(e => e.id));
+
+                // 3. Render
+                applyFilters();
+            } catch (e) {
+                toast(e.message, 'error');
+            } finally {
+                hide('loading');
+            }
+        }
+
+        // ── Filtering ───────────────────────────────────────────────
+        function applyFilters() {
+            const query = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+            const selectedDate = document.getElementById('dateSelect').value;
+
+            const filtered = allEvents.filter(e => {
+                // Search filter
+                if (query) {
+                    const haystack = `${e.name || ''}`.toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+
+
+                // Date filter
+                if (selectedDate) {
+                    if (!e.startDate || !e.startDate.startsWith(selectedDate)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            renderEvents(filtered);
+        }
+
+        // ── Rendering ───────────────────────────────────────────────
+        function renderEvents(events) {
+            hide('loading');
+            const recGrid = document.getElementById('recommendedGrid');
+            const allGrid = document.getElementById('eventsGrid');
+            recGrid.innerHTML = '';
+            allGrid.innerHTML = '';
+
+            if (!events.length) {
+                show('empty');
+                hide('recommendedSection');
+                hide('allEventsSection');
+                return;
+            }
+            hide('empty');
+
+            const recommended = events.filter(e => recommendedIds.has(e.id));
+            const others = events.filter(e => !recommendedIds.has(e.id));
+
+            const isDefaultFilter = document.getElementById('searchInput').value.trim() === ''
+                && document.getElementById('dateSelect').value === '';
+
+            // Show recommended section
+            if (recommended.length && isDefaultFilter) {
+                show('recommendedSection');
+                recommended.forEach((e, i) => recGrid.appendChild(createEventCard(e, i, true)));
+            } else {
+                hide('recommendedSection');
+            }
+
+            // Show all events
+            const allToRender = (recommended.length && isDefaultFilter) ? others : events;
+
+            if (allToRender.length) {
+                show('allEventsSection');
+                const label = document.getElementById('allEventsLabel');
+                label.textContent = recommended.length && isDefaultFilter
+                    ? 'All Events'
+                    : `Events (${events.length})`;
+                allToRender.forEach((e, i) => allGrid.appendChild(createEventCard(e, i, false)));
+            } else if (!recommended.length) {
+                hide('allEventsSection');
+            }
+        }
+
+        function createEventCard(event, index, isRecommended) {
+            const card = document.createElement('div');
+            card.className = 'event-card';
+            card.style.animationDelay = `${index * 0.07}s`;
+            card.id = `event-card-${event.id}`;
+
+            const statusLabel = {
+                'not_started': 'Upcoming',
+                'started': 'In Progress',
+                'finished': 'Finished',
+                'cancelled': 'Cancelled'
+            }[event.status] || event.status;
+
+            const thumbContent = event.thumbnail
+                ? `<img src="${event.thumbnail}" alt="${event.name}" />`
+                : `<span class="thumb-placeholder">🏔️</span>`;
+
+            const dateRange = formatDateRange(event.startDate, event.endDate);
+
+            card.innerHTML = `
+      <div class="event-card-thumb">
+        ${thumbContent}
+        <span class="status-pill status-${event.status}">${statusLabel}</span>
+        ${isRecommended ? '<span class="recommend-tag">⭐ Recommended</span>' : ''}
+      </div>
+      <div class="event-card-body">
+        <div class="event-card-name">${event.name || 'Untitled Event'}</div>
+        ${event.description
+                    ? `<p class="event-card-desc">${event.description}</p>`
+                    : ''}
+        <div class="event-card-meta">
+          ${dateRange ? `<span>📅 <strong>${dateRange}</strong></span>` : ''}
+          ${event.startAddress ? `<span>📍 ${event.startAddress}</span>` : ''}
+        </div>
+      </div>
+      <div class="event-card-footer">
+        ${event.status === 'not_started' 
+            ? `<button class="btn btn-primary btn-sm" onclick="registerEvent(event, ${event.id})">Register</button>` 
+            : ''}
+        <button class="btn btn-ghost btn-sm" onclick="viewEvent(${event.id})">View Details →</button>
+      </div>
+    `;
+
+            // Click entire card to view (except footer buttons)
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.event-card-footer')) return;
+                viewEvent(event.id);
+            });
+
+            return card;
+        }
+
+        /**
+         * viewEvent() — Per sequence diagram.
+         * Navigates to EventInfoPage to show full event information.
+         */
+        function viewEvent(eventId) {
+            window.location.href = `EventInfoPage.html?eventId=${eventId}`;
+        }
+
+        function registerEvent(e, eventId) {
+            e.stopPropagation();
+            window.location.href = `RegisterToEventPage.html?eventId=${eventId}`;
+        }
+
+        // ── Helpers ─────────────────────────────────────────────────
+        function formatDateRange(start, end) {
+            if (!start && !end) return '';
+            const opts = { year: 'numeric', month: 'short', day: 'numeric' };
+            const s = start ? new Date(start).toLocaleDateString('en-US', opts) : '';
+            const e = end ? new Date(end).toLocaleDateString('en-US', opts) : '';
+            if (s && e && s !== e) return `${s} — ${e}`;
+            return s || e;
+        }
+
+        function show(id) { document.getElementById(id).style.display = ''; }
+        function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+        function toast(msg, type = 'success') {
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.textContent = msg;
+            document.getElementById('toastContainer').appendChild(t);
+            setTimeout(() => t.remove(), 3200);
+        }
+    </script>
 </body>
 
 </html>

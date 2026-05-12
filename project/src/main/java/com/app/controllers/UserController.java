@@ -9,16 +9,25 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.ResponseEntity;
 import jakarta.servlet.http.HttpSession;
+import com.app.services.EventService;
+import java.util.Map;
 
 @Controller
 public class UserController {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private EventService eventService;
 
     @Autowired
     private ApplicationRepository applicationRepository;
@@ -265,8 +274,57 @@ public class UserController {
     // 10. UserController - saveRoleApplication() - Application(entity)
     private void saveRoleApplication(User user) {
         Application app = new Application(user);
-        app.setApplicationType(user.getUserType().toString().toUpperCase() + "_REQUEST");
         applicationRepository.save(app);
         // 11. Application(entity) - reply success - UserController (Implicitly done by save)
+    }
+
+    // ============================================================
+    // EVENT REGISTRATION
+    // ============================================================
+    @PostMapping("/api/user/events/{eventId}/register")
+    @ResponseBody
+    public ResponseEntity<?> registerToEvent(@PathVariable Long eventId, HttpSession session) {
+        Long userId = (Long) session.getAttribute("userId");
+        String userRole = (String) session.getAttribute("userRole");
+
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized. Please log in."));
+        }
+
+        if (userRole == null || !userRole.equalsIgnoreCase("participant")) {
+            return ResponseEntity.status(403).body(Map.of("error", "Only participants can register for events."));
+        }
+
+        try {
+            eventService.registerToEvent(userId, eventId);
+            return ResponseEntity.ok(Map.of("success", true, "message", "Registration successful!"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // ============================================================
+    // CANCEL REGISTRATION
+    // ============================================================
+    @DeleteMapping("/api/user/events/{eventId}/cancel")
+    @ResponseBody
+    public ResponseEntity<?> cancelRegistration(@PathVariable Long eventId, HttpSession session) {
+        Long userId = (Long) session.getAttribute("userId");
+        String userRole = (String) session.getAttribute("userRole");
+
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized. Please log in."));
+        }
+
+        if (userRole == null || !userRole.equalsIgnoreCase("participant")) {
+            return ResponseEntity.status(403).body(Map.of("error", "Only participants can cancel registration."));
+        }
+
+        try {
+            eventService.cancelRegistration(userId, eventId);
+            return ResponseEntity.ok(Map.of("success", true, "message", "Registration cancelled successfully!"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }
