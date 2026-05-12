@@ -1,111 +1,114 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Groups — Event Management</title>
   <link rel="stylesheet" href="../css/groups.css" />
 </head>
+
 <body>
 
-<!-- ── Top navigation ─────────────────────────────────────── -->
-<nav class="topbar">
-  <a class="topbar-brand" href="#">⬡ OrientApp</a>
-  <div class="topbar-nav">
-    <a href="MainPage.html">Events</a>
-    <a href="GroupPage.html" class="active">Groups</a>
-    <a href="#">Profile</a>
-  </div>
-</nav>
-
-<!-- ── Page ───────────────────────────────────────────────── -->
-<main class="page-wrapper">
-
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">My <span>Groups</span></h1>
-      <p class="page-subtitle">All groups you are a member of across events</p>
+  <!-- ── Top navigation ─────────────────────────────────────── -->
+  <nav class="topbar">
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
+    <div class="topbar-nav">
+      <a href="/MainPage">Events</a>
+      <a href="/GroupPage" class="active">Groups</a>
+      <a href="/ProfilePage">Profile</a>
+      <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
     </div>
-    <a href="GroupCreatePage.html" class="btn btn-primary">＋ New Group</a>    <!-- Kurti grupe -->
-  </div>
+  </nav>
 
-  <!-- Loading state -->
-  <div id="loading" style="display:flex;justify-content:center;padding:4rem;">
-    <div class="spinner"></div>
-  </div>
+  <!-- ── Page ───────────────────────────────────────────────── -->
+  <main class="page-wrapper">
 
-  <!-- Empty state -->
-  <div id="empty" class="empty-state" style="display:none;">
-    <div class="icon">🏕️</div>
-    <h3>No groups yet</h3>
-    <p>Create a group for an upcoming event to get started.</p>
-    <br/>
-    <a href="GroupCreatePage.html" class="btn btn-primary">Create your first group</a>  <!-- Kurti grupe -->
-  </div>
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">My <span>Groups</span></h1>
+        <p class="page-subtitle">All groups you are a member of across events</p>
+      </div>
+      <a href="/GroupCreatePage" class="btn btn-primary">＋ New Group</a> <!-- Kurti grupe -->
+    </div>
 
-  <!-- Groups grid -->
-  <div class="card-grid" id="groupsGrid"></div>
+    <!-- Loading state -->
+    <div id="loading" style="display:flex;justify-content:center;padding:4rem;">
+      <div class="spinner"></div>
+    </div>
 
-</main>
+    <!-- Empty state -->
+    <div id="empty" class="empty-state" style="display:none;">
+      <div class="icon">🏕️</div>
+      <h3>No groups yet</h3>
+      <p>Create a group for an upcoming event to get started.</p>
+      <br />
+      <a href="/GroupCreatePage" class="btn btn-primary">Create your first group</a> <!-- Kurti grupe -->
+    </div>
 
-<!-- ── Delete confirmation modal ──────────────────────────── -->
-<div class="modal-overlay" id="deleteModal">
-  <div class="modal">
-    <p class="modal-title">Delete Group?</p>
-    <p style="color:var(--text-muted);font-size:0.9rem;">
-      This will permanently remove the group and all its members. This action cannot be undone.
-    </p>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
-      <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+    <!-- Groups grid -->
+    <div class="card-grid" id="groupsGrid"></div>
+
+  </main>
+
+  <!-- ── Delete confirmation modal ──────────────────────────── -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <p class="modal-title">Delete Group?</p>
+      <p style="color:var(--text-muted);font-size:0.9rem;">
+        This will permanently remove the group and all its members. This action cannot be undone.
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- ── Toast container ────────────────────────────────────── -->
-<div class="toast-container" id="toastContainer"></div>
+  <!-- ── Toast container ────────────────────────────────────── -->
+  <div class="toast-container" id="toastContainer"></div>
 
-<script>
-  // ── Config ────────────────────────────────────────────────
-  const API = '/api/groups';
-  // In a real app this comes from session/JWT. Using 1 as demo.
-  const ME_ID  = 1;
+  <script>
+    // ── Config ────────────────────────────────────────────────
+    const API = '/api/groups';
+    // In a real app this comes from session/JWT. Using 1 as demo.
+    const ME_ID = 1;
 
-  let pendingDeleteId = null;
+    let pendingDeleteId = null;
 
-  // ── Init ──────────────────────────────────────────────────
-  document.addEventListener('DOMContentLoaded', loadGroups);
+    // ── Init ──────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', loadGroups);
 
-  async function loadGroups() {
-    try {
-      // 2. Add the required participantId parameter we discussed earlier
-      const res = await fetch(`${API}?participantId=${ME_ID}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      renderGroups(data);
-    } catch (e) {
-      toast(e.message, 'error');
-    } finally {
-      hide('loading');
+    async function loadGroups() {
+      try {
+        // 2. Add the required participantId parameter we discussed earlier
+        const res = await fetch(`${API}?participantId=${ME_ID}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        renderGroups(data);
+      } catch (e) {
+        toast(e.message, 'error');
+      } finally {
+        hide('loading');
+      }
     }
-  }
 
-  function renderGroupCard(g, idx) {
-    const grid = document.getElementById('groupsGrid');
-    const card = document.createElement('div');
-    card.className = 'group-card';
-    card.style.animationDelay = `${idx * 0.07}s`;
+    function renderGroupCard(g, idx) {
+      const grid = document.getElementById('groupsGrid');
+      const card = document.createElement('div');
+      card.className = 'group-card';
+      card.style.animationDelay = `${idx * 0.07}s`;
 
-    const initials = (members) => members.slice(0,4).map(m => {
-      const parts = (m.fullName || '?').split(' ');
-      return `<div class="avatar" title="${m.fullName}">${parts[0][0]}${parts[1]?.[0]||''}</div>`;
-    }).join('');
+      const initials = (members) => members.slice(0, 4).map(m => {
+        const parts = (m.fullName || '?').split(' ');
+        return `<div class="avatar" title="${m.fullName}">${parts[0][0]}${parts[1]?.[0] || ''}</div>`;
+      }).join('');
 
-    const roleBadge = g.leader
-      ? `<span class="badge badge-leader">★ Leader</span>`
-      : `<span class="badge badge-member">Member</span>`;
+      const roleBadge = g.leader
+        ? `<span class="badge badge-leader">★ Leader</span>`
+        : `<span class="badge badge-member">Member</span>`;
 
-    card.innerHTML = `
+      card.innerHTML = `
       <div class="group-card-header">
         <span class="group-number">Group #${g.groupNumber}</span>
         ${roleBadge}
@@ -121,70 +124,71 @@
       </div>
       <hr class="divider" style="margin:0.25rem 0"/>
       <div class="group-card-footer">
-        <a href="GroupMemberList.html?groupId=${g.id}" class="btn btn-ghost btn-sm">👥 Members</a>
+        <a href="/GroupMemberList?groupId=${g.id}" class="btn btn-ghost btn-sm">👥 Members</a>
         ${g.leader ? `
-          <a href="GroupEditPage.html?groupId=${g.id}" class="btn btn-ghost btn-sm">✏️ Edit</a>
+          <a href="/GroupEditPage?groupId=${g.id}" class="btn btn-ghost btn-sm">✏️ Edit</a>
           <button class="btn btn-danger btn-sm" onclick="openDeleteModal(${g.id})">🗑 Delete</button>
         ` : ''}
       </div>
     `;
-    grid.appendChild(card);
-  }
-
-  function renderGroups(data) {
-    hide('loading');
-    clear('groupsGrid');
-    if (!data.length) {
-      show('empty');
-      return;
+      grid.appendChild(card);
     }
-    data.forEach((g, idx) => renderGroupCard(g, idx));
-  }
 
-  // ── Delete flow ───────────────────────────────────────────
-  function openDeleteModal(groupId) {
-    pendingDeleteId = groupId;
-    document.getElementById('deleteModal').classList.add('open');
-    document.getElementById('confirmDeleteBtn').onclick = confirmDelete;
-  }
-
-  function closeDeleteModal() {
-    pendingDeleteId = null;
-    document.getElementById('deleteModal').classList.remove('open');
-  }
-
-  async function confirmDelete() {
-    if (!pendingDeleteId) return;
-    const btn = document.getElementById('confirmDeleteBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span>';
-    try {
-      const res = await fetch(`${API}/${pendingDeleteId}?leaderId=${ME_ID}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      closeDeleteModal();
-      toast('Group deleted successfully.', 'success');
-      loadGroups();
-    } catch (e) {
-      toast(e.message || 'Delete failed.', 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = 'Delete';
+    function renderGroups(data) {
+      hide('loading');
+      clear('groupsGrid');
+      if (!data.length) {
+        show('empty');
+        return;
+      }
+      data.forEach((g, idx) => renderGroupCard(g, idx));
     }
-  }
 
-  // ── Utilities ─────────────────────────────────────────────
-  function show(id) { document.getElementById(id).style.display = ''; }
-  function hide(id) { document.getElementById(id).style.display = 'none'; }
-  function clear(id) { document.getElementById(id).innerHTML = ''; }
+    // ── Delete flow ───────────────────────────────────────────
+    function openDeleteModal(groupId) {
+      pendingDeleteId = groupId;
+      document.getElementById('deleteModal').classList.add('open');
+      document.getElementById('confirmDeleteBtn').onclick = confirmDelete;
+    }
 
-  function toast(msg, type = 'success') {
-    const t = document.createElement('div');
-    t.className = `toast ${type}`;
-    t.textContent = msg;
-    document.getElementById('toastContainer').appendChild(t);
-    setTimeout(() => t.remove(), 3200);
-  }
-</script>
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.remove('open');
+    }
+
+    async function confirmDelete() {
+      if (!pendingDeleteId) return;
+      const btn = document.getElementById('confirmDeleteBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+      try {
+        const res = await fetch(`${API}/${pendingDeleteId}?leaderId=${ME_ID}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        closeDeleteModal();
+        toast('Group deleted successfully.', 'success');
+        loadGroups();
+      } catch (e) {
+        toast(e.message || 'Delete failed.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Delete';
+      }
+    }
+
+    // ── Utilities ─────────────────────────────────────────────
+    function show(id) { document.getElementById(id).style.display = ''; }
+    function hide(id) { document.getElementById(id).style.display = 'none'; }
+    function clear(id) { document.getElementById(id).innerHTML = ''; }
+
+    function toast(msg, type = 'success') {
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.textContent = msg;
+      document.getElementById('toastContainer').appendChild(t);
+      setTimeout(() => t.remove(), 3200);
+    }
+  </script>
 </body>
+
 </html>

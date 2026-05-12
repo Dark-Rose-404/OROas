@@ -1,128 +1,131 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Create Group — Event Management</title>
   <link rel="stylesheet" href="../css/groups.css" />
 </head>
+
 <body>
 
-<nav class="topbar">
-  <a class="topbar-brand" href="#">⬡ OrientApp</a>
-  <div class="topbar-nav">
-    <a href="#">Events</a>
-    <a href="GroupPage.html">Groups</a>
-    <a href="#">Profile</a>
-  </div>
-</nav>
-
-<main class="page-wrapper">
-
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Create <span>Group</span></h1>
-      <p class="page-subtitle">Form a team for an upcoming event</p>
+  <nav class="topbar">
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
+    <div class="topbar-nav">
+      <a href="/MainPage">Events</a>
+      <a href="/GroupPage" class="active">Groups</a>
+      <a href="/ProfilePage">Profile</a>
+      <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
     </div>
-    <a href="GroupPage.html" class="btn btn-ghost">← Back</a>
-  </div>
+  </nav>
 
-  <div class="card" style="max-width:600px;">
+  <main class="page-wrapper">
 
-    <!-- Step 1: Choose event -->
-    <div class="form-group">
-      <label for="eventSelect">Event</label>
-      <select id="eventSelect" onchange="onEventChange()">
-        <option value="">— Loading events… —</option>
-      </select>
-    </div>
-
-    <!-- Step 2: Choose members (shown after event selected) -->
-    <div id="membersSection" style="display:none;">
-      <hr class="divider" />
-      <p class="section-heading">Add Members</p>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.75rem;">
-        Select participants already registered for this event. You will be added as the leader automatically.
-      </p>
-      <div id="participantsLoading" style="display:none;padding:1rem 0;">
-        <span class="spinner"></span>
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Create <span>Group</span></h1>
+        <p class="page-subtitle">Form a team for an upcoming event</p>
       </div>
-      <div class="checkbox-list" id="participantList"></div>
+      <a href="/GroupPage" class="btn btn-ghost">← Back</a>
     </div>
 
-    <hr class="divider" />
+    <div class="card" style="max-width:600px;">
 
-    <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">
-      <a href="GroupPage.html" class="btn btn-ghost">Cancel</a>
-      <button class="btn btn-primary" id="createBtn" onclick="createGroup()" disabled>
-        Create Group
-      </button>
+      <!-- Step 1: Choose event -->
+      <div class="form-group">
+        <label for="eventSelect">Event</label>
+        <select id="eventSelect" onchange="onEventChange()">
+          <option value="">— Loading events… —</option>
+        </select>
+      </div>
+
+      <!-- Step 2: Choose members (shown after event selected) -->
+      <div id="membersSection" style="display:none;">
+        <hr class="divider" />
+        <p class="section-heading">Add Members</p>
+        <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.75rem;">
+          Select participants already registered for this event. You will be added as the leader automatically.
+        </p>
+        <div id="participantsLoading" style="display:none;padding:1rem 0;">
+          <span class="spinner"></span>
+        </div>
+        <div class="checkbox-list" id="participantList"></div>
+      </div>
+
+      <hr class="divider" />
+
+      <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">
+        <a href="/GroupPage" class="btn btn-ghost">Cancel</a>
+        <button class="btn btn-primary" id="createBtn" onclick="createGroup()" disabled>
+          Create Group
+        </button>
+      </div>
+
     </div>
 
-  </div>
+  </main>
 
-</main>
+  <div class="toast-container" id="toastContainer"></div>
 
-<div class="toast-container" id="toastContainer"></div>
+  <script>
+    const API = '/api/groups';
+    const ME_ID = 1; // from session in real app
 
-<script>
-  const API   = '/api/groups';
-  const ME_ID = 1; // from session in real app
+    document.addEventListener('DOMContentLoaded', loadEvents);
 
-  document.addEventListener('DOMContentLoaded', loadEvents);
-
-  async function loadEvents() {
-    try {
-      const res = await fetch(`${API}/events/future?participantId=${ME_ID}`);
-      const events = await res.json();
-      const sel    = document.getElementById('eventSelect');
-      sel.innerHTML = '<option value="">— Select an event —</option>';
-      events.forEach(e => {
-        const opt = document.createElement('option');
-        opt.value = e.id;
-        opt.textContent = `${e.name}  (${e.startDate ?? 'TBD'})`;
-        sel.appendChild(opt);
-      });
-    } catch {
-      toast('Could not load events.', 'error');
-    }
-  }
-
-  async function onEventChange() {
-    const eventId = document.getElementById('eventSelect').value;
-    const section = document.getElementById('membersSection');
-    const list    = document.getElementById('participantList');
-    const loading = document.getElementById('participantsLoading');
-
-    if (!eventId) { section.style.display = 'none'; return; }
-    section.style.display = '';
-    list.innerHTML = '';
-    loading.style.display = '';
-    document.getElementById('createBtn').disabled = true;
-
-    try {
-      const res  = await fetch(`${API}/events/${eventId}/participants`);
-      const data = await res.json();
-      loading.style.display = 'none';
-
-      const filtered = data.filter(p => p.participantId !== ME_ID);
-      if (!filtered.length) {
-        list.innerHTML = `<p style="color:var(--text-muted);font-size:0.85rem;padding:0.5rem">No other registered participants found.</p>`;
-      } else {
-        filtered.forEach(p => renderCheckboxItem(p));
+    async function loadEvents() {
+      try {
+        const res = await fetch(`${API}/events/future?participantId=${ME_ID}`);
+        const events = await res.json();
+        const sel = document.getElementById('eventSelect');
+        sel.innerHTML = '<option value="">— Select an event —</option>';
+        events.forEach(e => {
+          const opt = document.createElement('option');
+          opt.value = e.id;
+          opt.textContent = `${e.name}  (${e.startDate ?? 'TBD'})`;
+          sel.appendChild(opt);
+        });
+      } catch {
+        toast('Could not load events.', 'error');
       }
-      document.getElementById('createBtn').disabled = false;
-    } catch {
-      loading.style.display = 'none';
-      toast('Could not load participants.', 'error');
     }
-  }
 
-  function renderCheckboxItem(p) {
-    const list = document.getElementById('participantList');
-    const item = document.createElement('label');
-    item.className = 'checkbox-item';
-    item.innerHTML = `
+    async function onEventChange() {
+      const eventId = document.getElementById('eventSelect').value;
+      const section = document.getElementById('membersSection');
+      const list = document.getElementById('participantList');
+      const loading = document.getElementById('participantsLoading');
+
+      if (!eventId) { section.style.display = 'none'; return; }
+      section.style.display = '';
+      list.innerHTML = '';
+      loading.style.display = '';
+      document.getElementById('createBtn').disabled = true;
+
+      try {
+        const res = await fetch(`${API}/events/${eventId}/participants`);
+        const data = await res.json();
+        loading.style.display = 'none';
+
+        const filtered = data.filter(p => p.participantId !== ME_ID);
+        if (!filtered.length) {
+          list.innerHTML = `<p style="color:var(--text-muted);font-size:0.85rem;padding:0.5rem">No other registered participants found.</p>`;
+        } else {
+          filtered.forEach(p => renderCheckboxItem(p));
+        }
+        document.getElementById('createBtn').disabled = false;
+      } catch {
+        loading.style.display = 'none';
+        toast('Could not load participants.', 'error');
+      }
+    }
+
+    function renderCheckboxItem(p) {
+      const list = document.getElementById('participantList');
+      const item = document.createElement('label');
+      item.className = 'checkbox-item';
+      item.innerHTML = `
       <input type="checkbox" value="${p.participantId}" onchange="toggleSelected(this)" />
       <div class="member-avatar-lg">${initials(p.fullName)}</div>
       <div class="member-info">
@@ -131,63 +134,64 @@
       </div>
       <div class="star-rating">${starsHtml(p.rating)}</div>
     `;
-    list.appendChild(item);
-  }
-
-  function toggleSelected(checkbox) {
-    checkbox.closest('.checkbox-item').classList.toggle('selected', checkbox.checked);
-  }
-
-  async function createGroup() {
-    const eventId   = document.getElementById('eventSelect').value;
-    if (!eventId) { toast('Please select an event.', 'error'); return; }
-
-    const memberIds = [...document.querySelectorAll('#participantList input:checked')]
-                        .map(cb => parseInt(cb.value));
-
-    const btn = document.getElementById('createBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Creating…';
-
-    try {
-      const res = await fetch(API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          leaderId: ME_ID,
-          eventId: parseInt(eventId),
-          memberIds: memberIds // Ensure this is an array of Longs/Integers
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      toast('Group created successfully!', 'success');
-      setTimeout(() => window.location.href = 'GroupPage.html', 1200);
-    } catch (e) {
-      toast(e.message || 'Failed to create group.', 'error');
-      btn.disabled = false;
-      btn.innerHTML = 'Create Group';
+      list.appendChild(item);
     }
-  }
 
-  // ── Helpers ───────────────────────────────────────────────
-  function initials(name = '') {
-    const p = name.split(' ');
-    return (p[0][0] + (p[1]?.[0] || '')).toUpperCase();
-  }
+    function toggleSelected(checkbox) {
+      checkbox.closest('.checkbox-item').classList.toggle('selected', checkbox.checked);
+    }
 
-  function starsHtml(rating = 0) {
-    const r = Math.round(rating);
-    return Array.from({length: 5}, (_, i) => i < r ? '★' : '☆').join('');
-  }
+    async function createGroup() {
+      const eventId = document.getElementById('eventSelect').value;
+      if (!eventId) { toast('Please select an event.', 'error'); return; }
 
-  function toast(msg, type = 'success') {
-    const t = document.createElement('div');
-    t.className = `toast ${type}`;
-    t.textContent = msg;
-    document.getElementById('toastContainer').appendChild(t);
-    setTimeout(() => t.remove(), 3200);
-  }
-</script>
+      const memberIds = [...document.querySelectorAll('#participantList input:checked')]
+        .map(cb => parseInt(cb.value));
+
+      const btn = document.getElementById('createBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Creating…';
+
+      try {
+        const res = await fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            leaderId: ME_ID,
+            eventId: parseInt(eventId),
+            memberIds: memberIds // Ensure this is an array of Longs/Integers
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        toast('Group created successfully!', 'success');
+        setTimeout(() => window.location.href = '/GroupPage', 1200);
+      } catch (e) {
+        toast(e.message || 'Failed to create group.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = 'Create Group';
+      }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────
+    function initials(name = '') {
+      const p = name.split(' ');
+      return (p[0][0] + (p[1]?.[0] || '')).toUpperCase();
+    }
+
+    function starsHtml(rating = 0) {
+      const r = Math.round(rating);
+      return Array.from({ length: 5 }, (_, i) => i < r ? '★' : '☆').join('');
+    }
+
+    function toast(msg, type = 'success') {
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.textContent = msg;
+      document.getElementById('toastContainer').appendChild(t);
+      setTimeout(() => t.remove(), 3200);
+    }
+  </script>
 </body>
+
 </html>

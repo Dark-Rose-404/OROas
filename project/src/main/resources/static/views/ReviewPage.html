@@ -1,212 +1,217 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reviews — Event Management</title>
   <link rel="stylesheet" href="../css/groups.css" />
 </head>
+
 <body>
 
-<nav class="topbar">
-  <a class="topbar-brand" href="#">⬡ OrientApp</a>
-  <div class="topbar-nav">
-    <a href="MainPage.html">Events</a>
-    <a href="GroupPage.html">Groups</a>
-    <a href="#">Profile</a>
-  </div>
-</nav>
-
-<main class="page-wrapper">
-
-  <!-- Header -->
-  <div class="page-header">
-    <div>
-      <h1 class="page-title" id="pageTitle">Reviews</h1>
-      <p class="page-subtitle" id="pageSubtitle">Loading…</p>
+  <nav class="topbar">
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
+    <div class="topbar-nav">
+      <a href="/MainPage">Events</a>
+      <a href="/GroupPage">Groups</a>
+      <a href="/ProfilePage">Profile</a>
+      <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
     </div>
-    <div style="display:flex;gap:0.5rem;">
-      <a id="backBtn" href="#" class="btn btn-ghost">← Back</a>
-      <button class="btn btn-primary" onclick="openWritePanel()">✍ Write Review</button>
-    </div>
-  </div>
+  </nav>
 
-  <!-- Existing reviews -->
-  <div id="loadingState" style="display:flex;justify-content:center;padding:3rem;">
-    <div class="spinner"></div>
-  </div>
+  <main class="page-wrapper">
 
-  <div id="emptyState" class="empty-state" style="display:none;">
-    <div class="icon">💬</div>
-    <h3>No reviews yet</h3>
-    <p>Be the first to leave a review for this member.</p>
-  </div>
-
-  <div id="reviewsList" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
-
-  <!-- Write review panel -->
-  <div id="writePanel" style="display:none;margin-top:2rem;">
-    <hr class="divider" />
-    <p class="section-heading">Write a Review</p>
-
-    <div class="card" style="max-width:560px;">
-
-      <div class="form-group">
-        <label for="reviewTitle">Title</label>
-        <input type="text" id="reviewTitle" placeholder="Brief summary…" maxlength="255" />
+    <!-- Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title" id="pageTitle">Reviews</h1>
+        <p class="page-subtitle" id="pageSubtitle">Loading…</p>
       </div>
+      <div style="display:flex;gap:0.5rem;">
+        <a id="backBtn" href="#" class="btn btn-ghost">← Back</a>
+        <button class="btn btn-primary" onclick="openWritePanel()">✍ Write Review</button>
+      </div>
+    </div>
 
-      <div class="form-group">
-        <label>Rating</label>
-        <div class="stars-input">
-          <input type="radio" id="s5" name="rating" value="5" /><label for="s5">★</label>
-          <input type="radio" id="s4" name="rating" value="4" /><label for="s4">★</label>
-          <input type="radio" id="s3" name="rating" value="3" /><label for="s3">★</label>
-          <input type="radio" id="s2" name="rating" value="2" /><label for="s2">★</label>
-          <input type="radio" id="s1" name="rating" value="1" /><label for="s1">★</label>
+    <!-- Existing reviews -->
+    <div id="loadingState" style="display:flex;justify-content:center;padding:3rem;">
+      <div class="spinner"></div>
+    </div>
+
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <div class="icon">💬</div>
+      <h3>No reviews yet</h3>
+      <p>Be the first to leave a review for this member.</p>
+    </div>
+
+    <div id="reviewsList" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
+
+    <!-- Write review panel -->
+    <div id="writePanel" style="display:none;margin-top:2rem;">
+      <hr class="divider" />
+      <p class="section-heading">Write a Review</p>
+
+      <div class="card" style="max-width:560px;">
+
+        <div class="form-group">
+          <label for="reviewTitle">Title</label>
+          <input type="text" id="reviewTitle" placeholder="Brief summary…" maxlength="255" />
+        </div>
+
+        <div class="form-group">
+          <label>Rating</label>
+          <div class="stars-input">
+            <input type="radio" id="s5" name="rating" value="5" /><label for="s5">★</label>
+            <input type="radio" id="s4" name="rating" value="4" /><label for="s4">★</label>
+            <input type="radio" id="s3" name="rating" value="3" /><label for="s3">★</label>
+            <input type="radio" id="s2" name="rating" value="2" /><label for="s2">★</label>
+            <input type="radio" id="s1" name="rating" value="1" /><label for="s1">★</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reviewText">Details</label>
+          <textarea id="reviewText" placeholder="Describe your experience working with this member…"
+            rows="4"></textarea>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
+          <button class="btn btn-ghost" onclick="closeWritePanel()">Cancel</button>
+          <button class="btn btn-primary" id="submitBtn" onclick="submitReview()">Submit Review</button>
         </div>
       </div>
-
-      <div class="form-group">
-        <label for="reviewText">Details</label>
-        <textarea id="reviewText" placeholder="Describe your experience working with this member…" rows="4"></textarea>
-      </div>
-
-      <div style="display:flex;gap:0.75rem;justify-content:flex-end;">
-        <button class="btn btn-ghost" onclick="closeWritePanel()">Cancel</button>
-        <button class="btn btn-primary" id="submitBtn" onclick="submitReview()">Submit Review</button>
-      </div>
     </div>
-  </div>
 
-</main>
+  </main>
 
-<div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer"></div>
 
-<script>
-  const API    = '/api/groups';
-  const ME_ID  = 1;
-  const params = new URLSearchParams(window.location.search);
-  const RECIPIENT_ID = parseInt(params.get('participantId'));
-  const GROUP_ID     = parseInt(params.get('groupId'));
-  const MEMBER_NAME  = decodeURIComponent(params.get('name') || 'Member');
+  <script>
+    const API = '/api/groups';
+    const ME_ID = 1;
+    const params = new URLSearchParams(window.location.search);
+    const RECIPIENT_ID = parseInt(params.get('participantId'));
+    const GROUP_ID = parseInt(params.get('groupId'));
+    const MEMBER_NAME = decodeURIComponent(params.get('name') || 'Member');
 
-  document.addEventListener('DOMContentLoaded', () => {
-    // Set page labels
-    document.getElementById('pageTitle').innerHTML =
-      `Reviews about <span>${MEMBER_NAME}</span>`;
-    document.getElementById('pageSubtitle').textContent =
-      'Community feedback from shared group experiences';
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set page labels
+      document.getElementById('pageTitle').innerHTML =
+        `Reviews about <span>${MEMBER_NAME}</span>`;
+      document.getElementById('pageSubtitle').textContent =
+        'Community feedback from shared group experiences';
 
-    const backUrl = GROUP_ID
-      ? `GroupMemberList.html?groupId=${GROUP_ID}`
-      : 'GroupPage.html';
-    document.getElementById('backBtn').href = backUrl;
+      const backUrl = GROUP_ID
+        ? `/GroupMemberList?groupId=${GROUP_ID}`
+        : '/GroupPage';
+      document.getElementById('backBtn').href = backUrl;
 
-    loadReviews();
-  });
+      loadReviews();
+    });
 
-  async function loadReviews() {
-    show('loadingState');
-    try {
-      const res     = await fetch(`${API}/members/${RECIPIENT_ID}/reviews`);
-      const reviews = await res.json();
-      hide('loadingState');
-      if (!reviews.length) { show('emptyState'); return; }
-      renderReviews(reviews);
-    } catch {
-      hide('loadingState');
-      toast('Failed to load reviews.', 'error');
+    async function loadReviews() {
+      show('loadingState');
+      try {
+        const res = await fetch(`${API}/members/${RECIPIENT_ID}/reviews`);
+        const reviews = await res.json();
+        hide('loadingState');
+        if (!reviews.length) { show('emptyState'); return; }
+        renderReviews(reviews);
+      } catch {
+        hide('loadingState');
+        toast('Failed to load reviews.', 'error');
+      }
     }
-  }
 
-  function renderReviews(reviews) {
-    const container = document.getElementById('reviewsList');
-    container.innerHTML = '';
-    reviews.forEach((r, i) => {
-      const card = document.createElement('div');
-      card.className = 'review-card';
-      card.style.animationDelay = `${i * 0.06}s`;
-      card.innerHTML = `
+    function renderReviews(reviews) {
+      const container = document.getElementById('reviewsList');
+      container.innerHTML = '';
+      reviews.forEach((r, i) => {
+        const card = document.createElement('div');
+        card.className = 'review-card';
+        card.style.animationDelay = `${i * 0.06}s`;
+        card.innerHTML = `
         <div class="review-header">
           <span class="review-title">${r.title || 'Untitled Review'}</span>
           <div class="star-rating">${starsHtml(r.rating)}</div>
         </div>
         ${r.detailedText
-          ? `<p class="review-body">${r.detailedText}</p>`
-          : ''}
+            ? `<p class="review-body">${r.detailedText}</p>`
+            : ''}
         <p class="review-author">by ${r.authorName || 'Anonymous'}</p>
       `;
-      container.appendChild(card);
-    });
-  }
-
-  function openWritePanel() {
-    show('writePanel');
-    document.getElementById('writePanel').scrollIntoView({ behavior: 'smooth' });
-  }
-
-  function closeWritePanel() {
-    hide('writePanel');
-    // Clear form
-    document.getElementById('reviewTitle').value = '';
-    document.getElementById('reviewText').value  = '';
-    document.querySelectorAll('input[name="rating"]').forEach(r => r.checked = false);
-  }
-
-  async function submitReview() {
-    const title   = document.getElementById('reviewTitle').value.trim();
-    const text    = document.getElementById('reviewText').value.trim();
-    const ratingEl = document.querySelector('input[name="rating"]:checked');
-    const rating  = ratingEl ? parseFloat(ratingEl.value) : null;
-
-    if (!rating) { toast('Please select a star rating.', 'error'); return; }
-    if (!text)   { toast('Please write some details.', 'error'); return; }
-
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Saving…';
-
-    try {
-      const res  = await fetch(
-        `${API}/members/${RECIPIENT_ID}/reviews?authorId=${ME_ID}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, detailedText: text, rating })
-        }
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-
-      toast('Review submitted!', 'success');
-      closeWritePanel();
-      hide('emptyState');
-      loadReviews();
-    } catch (e) {
-      toast(e.message || 'Failed to submit review.', 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = 'Submit Review';
+        container.appendChild(card);
+      });
     }
-  }
 
-  // ── Helpers ───────────────────────────────────────────────
-  function starsHtml(rating = 0) {
-    const r = Math.round(rating);
-    return Array.from({length: 5}, (_, i) => i < r ? '★' : '☆').join('');
-  }
+    function openWritePanel() {
+      show('writePanel');
+      document.getElementById('writePanel').scrollIntoView({ behavior: 'smooth' });
+    }
 
-  function show(id) { document.getElementById(id).style.display = ''; }
-  function hide(id) { document.getElementById(id).style.display = 'none'; }
+    function closeWritePanel() {
+      hide('writePanel');
+      // Clear form
+      document.getElementById('reviewTitle').value = '';
+      document.getElementById('reviewText').value = '';
+      document.querySelectorAll('input[name="rating"]').forEach(r => r.checked = false);
+    }
 
-  function toast(msg, type = 'success') {
-    const t = document.createElement('div');
-    t.className = `toast ${type}`;
-    t.textContent = msg;
-    document.getElementById('toastContainer').appendChild(t);
-    setTimeout(() => t.remove(), 3200);
-  }
-</script>
+    async function submitReview() {
+      const title = document.getElementById('reviewTitle').value.trim();
+      const text = document.getElementById('reviewText').value.trim();
+      const ratingEl = document.querySelector('input[name="rating"]:checked');
+      const rating = ratingEl ? parseFloat(ratingEl.value) : null;
+
+      if (!rating) { toast('Please select a star rating.', 'error'); return; }
+      if (!text) { toast('Please write some details.', 'error'); return; }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Saving…';
+
+      try {
+        const res = await fetch(
+          `${API}/members/${RECIPIENT_ID}/reviews?authorId=${ME_ID}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, detailedText: text, rating })
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        toast('Review submitted!', 'success');
+        closeWritePanel();
+        hide('emptyState');
+        loadReviews();
+      } catch (e) {
+        toast(e.message || 'Failed to submit review.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Submit Review';
+      }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────
+    function starsHtml(rating = 0) {
+      const r = Math.round(rating);
+      return Array.from({ length: 5 }, (_, i) => i < r ? '★' : '☆').join('');
+    }
+
+    function show(id) { document.getElementById(id).style.display = ''; }
+    function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+    function toast(msg, type = 'success') {
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.textContent = msg;
+      document.getElementById('toastContainer').appendChild(t);
+      setTimeout(() => t.remove(), 3200);
+    }
+  </script>
 </body>
+
 </html>

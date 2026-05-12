@@ -5,17 +5,47 @@ import com.app.dto.ReviewDTO;
 import com.app.services.EventService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
 import jakarta.servlet.http.HttpSession;
 
-@RestController
-@RequestMapping("/api/events")
+@Controller
 public class EventController {
 
     @Autowired private EventService eventService;
+
+    private boolean isAuthenticated(HttpSession session) {
+        return session.getAttribute("userId") != null;
+    }
+
+    // ============================================================
+    // VIEW ROUTES
+    // ============================================================
+
+    @GetMapping("/EventInfoPage")
+    public String openEventInfoPage(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        return "EventInfoPage";
+    }
+
+    @GetMapping("/RegisterToEventPage")
+    public String openRegisterToEventPage(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        return "RegisterToEventPage";
+    }
+
+    @GetMapping("/RegisteredEventsPage") 
+    public String openRegisteredEventsPage(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        return "RegisteredEventsPage";
+    }
+
+    // ============================================================
+    // API ROUTES
+    // ============================================================
 
     // ----------------------------------------------------------------
     // USE CASE: Peržiūrėti renginius  (Browse Events)
@@ -23,7 +53,8 @@ public class EventController {
     // Returns all events with organizer info for MainPage
     // Filters out events the participant is already registered for
     // ----------------------------------------------------------------
-    @GetMapping
+    @GetMapping("/api/events")
+    @ResponseBody
     public ResponseEntity<List<EventDTO>> getAllEvents(HttpSession session) {
         List<EventDTO> events = eventService.getAllEvents();
         
@@ -37,12 +68,8 @@ public class EventController {
         return ResponseEntity.ok(events);
     }
 
-    // ----------------------------------------------------------------
-    // USE CASE: Peržiūrėti renginį  (View Single Event)
-    // GET /api/events/{id}
-    // Returns event details with organizer info for EventInfoPage
-    // ----------------------------------------------------------------
-    @GetMapping("/{id}")
+    @GetMapping("/api/events/{id}")
+    @ResponseBody
     public ResponseEntity<?> getEventById(@PathVariable Long id) {
         try {
             EventDTO event = eventService.getEventById(id);
@@ -52,13 +79,8 @@ public class EventController {
         }
     }
 
-    // ----------------------------------------------------------------
-    // USE CASE: Renginių rekomendacijos  (Event Recommendations)
-    // GET /api/events/recommendations
-    // Returns top recommended events for the user
-    // Filters out events the participant is already registered for
-    // ----------------------------------------------------------------
-    @GetMapping("/recommendations")
+    @GetMapping("/api/events/recommendations")
+    @ResponseBody
     public ResponseEntity<List<EventDTO>> getRecommendedEvents(HttpSession session) {
         List<EventDTO> events = eventService.getRecommendedEvents();
         
@@ -72,13 +94,8 @@ public class EventController {
         return ResponseEntity.ok(events);
     }
 
-    // ----------------------------------------------------------------
-    // USE CASE: Peržiūrėti atsiliepimus apie organizatorių
-    // (View Organizer Reviews)
-    // GET /api/events/{id}/organizer/reviews
-    // Returns reviews about the event's organizer
-    // ----------------------------------------------------------------
-    @GetMapping("/{id}/organizer/reviews")
+    @GetMapping("/api/events/{id}/organizer/reviews")
+    @ResponseBody
     public ResponseEntity<?> getOrganizerReviews(@PathVariable Long id) {
         try {
             EventDTO event = eventService.getEventById(id);
@@ -92,11 +109,8 @@ public class EventController {
         }
     }
 
-    // ----------------------------------------------------------------
-    // GET REGISTERED EVENTS
-    // GET /api/events/registered
-    // ----------------------------------------------------------------
-    @GetMapping("/registered")
+    @GetMapping("/api/events/registered")
+    @ResponseBody
     public ResponseEntity<?> getRegisteredEvents(HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");

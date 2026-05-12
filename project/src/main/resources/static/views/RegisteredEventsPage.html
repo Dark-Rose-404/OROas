@@ -140,10 +140,11 @@
     <nav class="topbar">
         <a class="topbar-brand" href="#">⬡ OrientApp</a>
         <div class="topbar-nav">
-            <a href="MainPage.html">Events</a>
-            <a href="RegisteredEventsPage.html" class="active">My Events</a>
-            <a href="GroupPage.html">Groups</a>
-            <a href="ProfilePage.html">Profile</a>
+            <a href="/MainPage">Events</a>
+            <a href="/RegisteredEventsPage" class="active">My Events</a>
+            <a href="/GroupPage">Groups</a>
+            <a href="/ProfilePage">Profile</a>
+            <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
         </div>
     </nav>
 
@@ -167,8 +168,8 @@
             <div class="icon">📅</div>
             <h3>No registered events</h3>
             <p>You haven't registered for any events yet.</p>
-            <br/>
-            <button class="btn btn-primary" onclick="window.location.href='MainPage.html'">Browse Events</button>
+            <br />
+            <button class="btn btn-primary" onclick="window.location.href='/MainPage'">Browse Events</button>
         </div>
 
         <!-- Registered events section -->
@@ -253,8 +254,8 @@
                     </div>
                 </div>
                 <div class="event-card-footer">
-                    ${event.status !== 'finished' ? 
-                        `<button class="btn btn-danger btn-sm" onclick="cancelParticipation(${event.id})">Cancel</button>` : ''}
+                    ${event.status !== 'finished' ?
+                    `<button class="btn btn-danger btn-sm" onclick="cancelParticipation(${event.id})">Cancel</button>` : ''}
                     <button class="btn btn-ghost btn-sm" onclick="reviewOrganizer(${event.organizerId})">Review Organizer</button>
                 </div>
             `;
@@ -270,9 +271,9 @@
                     method: 'DELETE'
                 });
                 const data = await res.json();
-                
+
                 if (!res.ok) throw new Error(data.error || 'Failed to cancel participation');
-                
+
                 toast(data.message || 'Participation cancelled', 'success');
                 // Reload list
                 document.getElementById('loading').style.display = '';
@@ -289,7 +290,7 @@
                 return;
             }
             // Ref / Placeholder for future task
-            window.location.href = `ReviewOrganizerPage.html?organizerId=${organizerId}`;
+            window.location.href = `/ReviewPage?organizerId=${organizerId}`;
         }
 
         // ── Helpers ─────────────────────────────────────────────────
@@ -314,4 +315,5 @@
         }
     </script>
 </body>
+
 </html>

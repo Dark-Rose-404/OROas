@@ -11,6 +11,7 @@
             max-width: 600px;
             margin: 2rem auto;
         }
+
         .event-details {
             margin-bottom: 2rem;
             padding: 1.5rem;
@@ -19,22 +20,26 @@
             border: 1px solid var(--border);
             animation: fadeUp 0.35s ease both;
         }
+
         .event-details h2 {
             font-family: 'Syne', sans-serif;
             font-size: 1.5rem;
             color: var(--green);
             margin-bottom: 1.25rem;
         }
+
         .event-details p {
             margin-bottom: 0.75rem;
             color: var(--text-muted);
             font-size: 0.95rem;
         }
+
         .event-details p strong {
             color: var(--text);
             display: inline-block;
             width: 100px;
         }
+
         .actions {
             display: flex;
             gap: 1rem;
@@ -50,10 +55,11 @@
     <nav class="topbar">
         <a class="topbar-brand" href="#">⬡ OrientApp</a>
         <div class="topbar-nav">
-            <a href="MainPage.html" class="active">Events</a>
-            <a href="RegisteredEventsPage.html">My Events</a>
-            <a href="GroupPage.html">Groups</a>
-            <a href="ProfilePage.html">Profile</a>
+            <a href="/MainPage" class="active">Events</a>
+            <a href="/RegisteredEventsPage">My Events</a>
+            <a href="/GroupPage">Groups</a>
+            <a href="/ProfilePage">Profile</a>
+            <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
         </div>
     </nav>
 
@@ -81,7 +87,8 @@
 
             <div class="actions">
                 <button class="btn btn-ghost" onclick="cancelRegistration()">Cancel</button>
-                <button class="btn btn-primary" id="confirmBtn" onclick="confirmRegistration()">Confirm Registration</button>
+                <button class="btn btn-primary" id="confirmBtn" onclick="confirmRegistration()">Confirm
+                    Registration</button>
             </div>
         </div>
     </main>
@@ -96,7 +103,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             if (!eventId) {
                 toast('No event ID provided.', 'error');
-                setTimeout(() => window.location.href = 'MainPage.html', 2000);
+                setTimeout(() => window.location.href = '/MainPage', 2000);
                 return;
             }
             loadEventData();
@@ -139,17 +146,17 @@
 
                 sessionStorage.setItem('toastMessage', data.message || 'Successfully registered!');
                 sessionStorage.setItem('toastType', 'success');
-                window.location.href = 'MainPage.html';
+                window.location.href = '/MainPage';
 
             } catch (err) {
                 sessionStorage.setItem('toastMessage', err.message);
                 sessionStorage.setItem('toastType', 'error');
-                window.location.href = 'MainPage.html';
+                window.location.href = '/MainPage';
             }
         }
 
         function cancelRegistration() {
-            window.location.href = 'MainPage.html';
+            window.location.href = '/MainPage';
         }
 
         function formatDateRange(start, end) {

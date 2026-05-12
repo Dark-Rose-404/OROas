@@ -4,60 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile - OROas</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/groups.css" />
     <style>
-        :root {
-            --primary: #6366f1;
-            --primary-hover: #4f46e5;
-            --bg: #0f172a;
-            --card-bg: #1e293b;
-            --text: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #334155;
-            --accent: #818cf8;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
         body {
-            font-family: 'Outfit', sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            padding: 0;
+            margin: 0;
             min-height: 100vh;
-            overflow: hidden;
+            background: var(--bg);
         }
 
         .profile-container {
-            background: var(--card-bg);
+            background: var(--surface);
             padding: 3rem;
-            border-radius: 24px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
             width: 100%;
             max-width: 500px;
             border: 1px solid var(--border);
             position: relative;
             z-index: 1;
-            backdrop-filter: blur(10px);
-        }
-
-        .profile-container::before {
-            content: '';
-            position: absolute;
-            top: -2px;
-            left: -2px;
-            right: -2px;
-            bottom: -2px;
-            background: linear-gradient(45deg, var(--primary), var(--accent), transparent);
-            border-radius: 26px;
-            z-index: -1;
-            opacity: 0.3;
         }
 
         .profile-header {
@@ -66,11 +31,10 @@
         }
 
         .profile-header h1 {
+            font-family: 'Syne', sans-serif;
             font-size: 2.5rem;
             font-weight: 700;
-            background: linear-gradient(to right, #fff, #94a3b8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: var(--green);
             margin-bottom: 0.5rem;
         }
 
@@ -81,30 +45,31 @@
         }
 
         .info-item {
-            background: rgba(15, 23, 42, 0.5);
+            background: var(--bg);
             padding: 1.25rem;
-            border-radius: 16px;
+            border-radius: var(--radius);
             border: 1px solid var(--border);
-            transition: transform 0.3s ease, border-color 0.3s ease;
+            transition: transform var(--transition);
         }
 
         .info-item:hover {
             transform: translateY(-4px);
-            border-color: var(--primary);
+            border-color: var(--green);
         }
 
         .info-label {
-            font-size: 0.875rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.1em;
             margin-bottom: 0.5rem;
             display: block;
+            font-weight: 600;
         }
 
         .info-value {
             font-size: 1.125rem;
-            font-weight: 600;
+            font-weight: 500;
         }
 
         .actions {
@@ -115,26 +80,24 @@
 
         .btn {
             padding: 1rem;
-            border-radius: 12px;
-            font-weight: 600;
+            border-radius: var(--radius);
+            font-weight: 700;
             text-align: center;
             text-decoration: none;
-            transition: all 0.3s ease;
+            transition: all var(--transition);
             cursor: pointer;
             border: none;
             font-size: 1rem;
         }
 
         .btn-primary {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+            background: var(--green);
+            color: var(--bg);
         }
 
         .btn-primary:hover {
-            background: var(--primary-hover);
-            transform: scale(1.02);
-            box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.4);
+            background: var(--green-dim);
+            transform: translateY(-2px);
         }
 
         .btn-secondary {
@@ -144,49 +107,58 @@
         }
 
         .btn-secondary:hover {
-            background: var(--border);
-            color: white;
+            background: var(--surface-2);
+        }
+
+        .btn-logout {
+            color: var(--red);
+            border: 1px solid var(--red);
+            background: transparent;
+        }
+
+        .btn-logout:hover {
+            background: rgba(248, 113, 113, 0.1);
         }
 
         .role-badge {
             display: inline-block;
             padding: 0.25rem 0.75rem;
-            border-radius: 9999px;
-            font-size: 0.75rem;
+            border-radius: 99px;
+            font-size: 0.7rem;
             font-weight: 700;
             text-transform: uppercase;
-            background: rgba(99, 102, 241, 0.2);
-            color: var(--accent);
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--green);
             margin-top: 0.5rem;
         }
 
-        /* Background animated elements */
-        .bg-blob {
-            position: absolute;
-            width: 500px;
-            height: 500px;
-            background: var(--primary);
-            filter: blur(120px);
-            border-radius: 50%;
-            z-index: 0;
-            opacity: 0.15;
-            animation: float 20s infinite alternate;
+        .topbar-nav a:hover, .topbar-nav a.active {
+            color: var(--green);
         }
 
-        .blob-1 { top: -10%; left: -10%; background: #4f46e5; }
-        .blob-2 { bottom: -10%; right: -10%; background: #818cf8; }
-
-        @keyframes float {
-            0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(100px, 100px) scale(1.1); }
+        .page-wrapper {
+            padding: 4rem 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 70px);
         }
     </style>
 </head>
 <body>
-    <div class="bg-blob blob-1"></div>
-    <div class="bg-blob blob-2"></div>
+    <nav class="topbar">
+        <a class="topbar-brand" href="#">⬡ OrientApp</a>
+        <div class="topbar-nav">
+            <a href="/MainPage">Events</a>
+            <a href="/RegisteredEventsPage">My Events</a>
+            <a href="/GroupPage">Groups</a>
+            <a href="/ProfilePage" class="active">Profile</a>
+            <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
+        </div>
+    </nav>
 
-    <div class="profile-container">
+    <main class="page-wrapper">
+        <div class="profile-container">
         <div class="profile-header">
             <h1>Your Profile</h1>
             <span class="role-badge" th:text="${userRole}">Participant</span>
@@ -206,11 +178,10 @@
         <div class="actions">
             <!-- Show Free Days button only if user is participant -->
             <a th:if="${userRole != null && userRole.toLowerCase() == 'participant'}" 
-               href="/profile/freedays" class="btn btn-primary">
-                Manage Free Days
-            </a>
-            <a href="/main" class="btn btn-secondary">Back to Dashboard</a>
+               href="/FreeDaysPage" class="btn btn-primary">Manage Free Days</a>
+            <a href="/MainPage" class="btn btn-secondary">Back to Dashboard</a>
+            <a href="/logout" class="btn btn-logout">Log Out</a>
         </div>
-    </div>
+    </main>
 </body>
 </html>

@@ -4,49 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Free Days - OROas</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/groups.css" />
     <style>
-        :root {
-            --primary: #6366f1;
-            --primary-hover: #4f46e5;
-            --danger: #ef4444;
-            --danger-hover: #dc2626;
-            --success: #10b981;
-            --bg: #0f172a;
-            --card-bg: #1e293b;
-            --text: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #334155;
-            --accent: #818cf8;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
         body {
-            font-family: 'Outfit', sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            padding: 2rem;
+            padding: 0;
+            margin: 0;
             min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            background: var(--bg);
         }
 
         .container {
-            width: 100%;
-            max-width: 800px;
-            background: var(--card-bg);
-            border-radius: 24px;
+            width: 95%;
+            max-width: 1000px;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
             padding: 2.5rem;
             border: 1px solid var(--border);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            box-shadow: var(--shadow);
             position: relative;
-            overflow: hidden;
         }
 
         .header {
@@ -59,23 +34,22 @@
         }
 
         .header h1 {
+            font-family: 'Syne', sans-serif;
             font-size: 2rem;
             font-weight: 700;
-            background: linear-gradient(to right, #fff, #94a3b8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: var(--green);
         }
 
         .alert {
             padding: 1rem;
-            border-radius: 12px;
+            border-radius: var(--radius);
             margin-bottom: 1.5rem;
             font-weight: 600;
             animation: fadeIn 0.5s ease;
         }
 
-        .alert-success { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid var(--success); }
-        .alert-error { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+        .alert-success { background: rgba(74, 222, 128, 0.1); color: var(--green); border: 1px solid var(--green); }
+        .alert-error { background: rgba(248, 113, 113, 0.1); color: var(--red); border: 1px solid var(--red); }
 
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(-10px); }
@@ -90,10 +64,10 @@
 
         .btn {
             padding: 0.75rem 1.5rem;
-            border-radius: 12px;
-            font-weight: 600;
+            border-radius: var(--radius);
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all var(--transition);
             border: none;
             display: flex;
             align-items: center;
@@ -101,14 +75,14 @@
             font-size: 0.95rem;
         }
 
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
+        .btn-primary { background: var(--green); color: var(--bg); }
+        .btn-primary:hover { background: var(--green-dim); transform: translateY(-2px); }
 
-        .btn-danger { background: var(--danger); color: white; }
-        .btn-danger:hover { background: var(--danger-hover); transform: translateY(-2px); }
+        .btn-danger { background: var(--red); color: white; }
+        .btn-danger:hover { background: #ef4444; transform: translateY(-2px); }
 
         .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
-        .btn-secondary:hover { background: var(--border); }
+        .btn-secondary:hover { background: var(--surface-2); }
 
         .days-list {
             display: grid;
@@ -117,50 +91,47 @@
         }
 
         .day-card {
-            background: rgba(15, 23, 42, 0.5);
+            background: var(--bg);
             padding: 1.25rem;
-            border-radius: 16px;
+            border-radius: var(--radius);
             border: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             align-items: center;
-            transition: all 0.3s ease;
-            position: relative;
+            transition: all var(--transition);
         }
 
         .day-card:hover {
-            border-color: var(--primary);
+            border-color: var(--green);
             transform: translateY(-4px);
         }
 
         .day-date {
             font-size: 1.1rem;
             font-weight: 600;
-            margin-bottom: 0.5rem;
         }
 
         .day-remove-btn {
-            display: none; /* Hidden by default, shown in remove mode */
-            background: var(--danger);
+            display: none;
+            background: var(--red);
             color: white;
             border: none;
             padding: 0.4rem 0.8rem;
-            border-radius: 8px;
+            border-radius: 6px;
             font-size: 0.8rem;
             font-weight: 700;
             cursor: pointer;
-            margin-top: 0.5rem;
+            margin-top: 1rem;
             width: 100%;
         }
 
-        /* Modal / Selection Mode Styles */
         #addForm {
             display: none;
-            background: rgba(15, 23, 42, 0.8);
+            background: var(--surface-2);
             padding: 1.5rem;
-            border-radius: 16px;
-            border: 1px solid var(--primary);
+            border-radius: var(--radius);
+            border: 1px solid var(--green);
             margin-bottom: 2rem;
             animation: slideDown 0.4s ease;
         }
@@ -179,15 +150,15 @@
         input[type="date"] {
             background: var(--bg);
             border: 1px solid var(--border);
-            color: white;
+            color: var(--text);
             padding: 0.75rem;
-            border-radius: 10px;
+            border-radius: var(--radius);
             font-family: inherit;
             outline: none;
         }
 
         input[type="date"]:focus {
-            border-color: var(--primary);
+            border-color: var(--green);
         }
 
         .empty-state {
@@ -200,27 +171,47 @@
             margin-top: 2rem;
             color: var(--text-muted);
             text-decoration: none;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            transition: color 0.3s ease;
+            transition: color var(--transition);
         }
 
-        .back-link:hover { color: var(--text); }
+        .back-link:hover { color: var(--green); }
 
-        /* Remove Mode Active Class */
         .remove-mode-active .day-remove-btn {
             display: block;
             animation: fadeIn 0.3s ease;
         }
+
+        .topbar-nav a:hover { color: var(--green); }
+
+        .page-wrapper {
+            padding: 4rem 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: calc(100vh - 70px);
+        }
     </style>
 </head>
 <body>
+    <nav class="topbar">
+        <a class="topbar-brand" href="#">⬡ OrientApp</a>
+        <div class="topbar-nav">
+            <a href="/MainPage">Events</a>
+            <a href="/RegisteredEventsPage">My Events</a>
+            <a href="/GroupPage">Groups</a>
+            <a href="/ProfilePage">Profile</a>
+            <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
+        </div>
+    </nav>
 
-    <div class="container">
+    <main class="page-wrapper">
+        <div class="container">
         <div class="header">
             <h1>Free Days</h1>
-            <span th:text="${userName}" style="color: var(--accent); font-weight: 600;">Username</span>
+            <span th:text="${userName}" style="color: var(--green); font-weight: 700;">Username</span>
         </div>
 
         <!-- Success/Error Messages -->
@@ -240,7 +231,7 @@
         <!-- Add Form (enabled by selection) -->
         <div id="addForm">
             <h3>Select a Date</h3>
-            <form action="/profile/freedays/add" method="POST" class="form-group">
+            <form action="/FreeDaysPage/add" method="POST" class="form-group">
                 <input type="date" name="date" required th:min="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}">
                 <button type="submit" class="btn btn-primary">Save Day</button>
                 <button type="button" class="btn btn-secondary" onclick="toggleAddMode()">Cancel</button>
@@ -255,16 +246,16 @@
         <div class="days-list" id="daysList">
             <div th:each="day : ${freeDays}" class="day-card">
                 <span class="day-date" th:text="${#temporals.format(day.date, 'MMM dd, yyyy')}">Oct 24, 2023</span>
-                <form th:action="@{/profile/freedays/remove/{id}(id=${day.id})}" method="POST" onsubmit="return confirmRemoval()">
+                <form th:action="@{/FreeDaysPage/remove/{id}(id=${day.id})}" method="POST" onsubmit="return confirmRemoval()">
                     <button type="submit" class="day-remove-btn">Delete</button>
                 </form>
             </div>
         </div>
 
-        <a href="/profile" class="back-link">
+        <a href="/ProfilePage" class="back-link">
             ← Back to Profile
         </a>
-    </div>
+    </main>
 
     <script>
         function toggleAddMode() {

@@ -231,10 +231,11 @@
     <nav class="topbar">
         <a class="topbar-brand" href="#">⬡ OrientApp</a>
         <div class="topbar-nav">
-            <a href="MainPage.html" class="active">Events</a>
-            <a href="RegisteredEventsPage.html">My Events</a>
-            <a href="GroupPage.html">Groups</a>
-            <a href="ProfilePage.html">Profile</a>
+            <a href="/MainPage" class="active">Events</a>
+            <a href="/RegisteredEventsPage">My Events</a>
+            <a href="/GroupPage">Groups</a>
+            <a href="/ProfilePage">Profile</a>
+            <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
         </div>
     </nav>
 
@@ -295,7 +296,7 @@
         // ── Init ────────────────────────────────────────────────────
         document.addEventListener('DOMContentLoaded', () => {
             showEvents();
-            
+
             const msg = sessionStorage.getItem('toastMessage');
             const msgType = sessionStorage.getItem('toastType') || 'success';
             if (msg) {
@@ -443,9 +444,9 @@
         </div>
       </div>
       <div class="event-card-footer">
-        ${event.status === 'not_started' 
-            ? `<button class="btn btn-primary btn-sm" onclick="registerEvent(event, ${event.id})">Register</button>` 
-            : ''}
+        ${event.status === 'not_started'
+                    ? `<button class="btn btn-primary btn-sm" onclick="registerEvent(event, ${event.id})">Register</button>`
+                    : ''}
         <button class="btn btn-ghost btn-sm" onclick="viewEvent(${event.id})">View Details →</button>
       </div>
     `;
@@ -464,12 +465,12 @@
          * Navigates to EventInfoPage to show full event information.
          */
         function viewEvent(eventId) {
-            window.location.href = `EventInfoPage.html?eventId=${eventId}`;
+            window.location.href = `/EventInfoPage?eventId=${eventId}`;
         }
 
         function registerEvent(e, eventId) {
             e.stopPropagation();
-            window.location.href = `RegisterToEventPage.html?eventId=${eventId}`;
+            window.location.href = `/RegisterToEventPage?eventId=${eventId}`;
         }
 
         // ── Helpers ─────────────────────────────────────────────────

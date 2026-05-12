@@ -18,7 +18,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Controller
-@RequestMapping("/profile/freedays")
 public class ParticipantController {
 
     @Autowired
@@ -34,13 +33,13 @@ public class ParticipantController {
     // VIEW FREE DAYS
     // ============================================================
 
-    @GetMapping
+    @GetMapping("/FreeDaysPage")
     public String openFreeDaysPage(HttpSession session, Model model) {
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
 
         if (userId == null || !"participant".equalsIgnoreCase(userRole)) {
-            return "redirect:/login";
+            return "redirect:/LoginPage";
         }
 
         // 3. getUserDays() - Day(entity)
@@ -58,14 +57,14 @@ public class ParticipantController {
     // ============================================================
 
     // 4. addFreeDays() - ParticipantController
-    @PostMapping("/add")
+    @PostMapping("/FreeDaysPage/add")
     public String addFreeDays(@RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             HttpSession session, RedirectAttributes redirectAttributes) {
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
 
         if (userId == null || !"participant".equalsIgnoreCase(userRole)) {
-            return "redirect:/login";
+            return "redirect:/LoginPage";
         }
 
         Participant participant = participantRepository.findById(userId).orElse(null);
@@ -81,7 +80,7 @@ public class ParticipantController {
             redirectAttributes.addFlashAttribute("errorMessage", "Participant profile not found.");
         }
 
-        return "redirect:/profile/freedays";
+        return "redirect:/FreeDaysPage";
     }
 
     // ============================================================
@@ -89,13 +88,13 @@ public class ParticipantController {
     // ============================================================
 
     // Remove free days: 6. deleteFreeDays() - ParticipantController
-    @PostMapping("/remove/{id}")
+    @PostMapping("/FreeDaysPage/remove/{id}")
     public String deleteFreeDays(@PathVariable Long id, HttpSession session, RedirectAttributes redirectAttributes) {
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
 
         if (userId == null || !"participant".equalsIgnoreCase(userRole)) {
-            return "redirect:/login";
+            return "redirect:/LoginPage";
         }
 
         FreeDay freeDay = freeDayRepository.findById(id).orElse(null);
@@ -106,6 +105,6 @@ public class ParticipantController {
             redirectAttributes.addFlashAttribute("successMessage", "Free day removed successfully!");
         }
 
-        return "redirect:/profile/freedays";
+        return "redirect:/FreeDaysPage";
     }
 }

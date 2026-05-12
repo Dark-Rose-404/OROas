@@ -50,16 +50,16 @@ public class UserController {
 
     @GetMapping("/")
     public String requestLoginPage() {
-        return "redirect:/login";
+        return "redirect:/LoginPage";
     }
 
-    @GetMapping("/main")
+    @GetMapping("/MainPage")
     public String openMainPage(HttpSession session, Model model) {
         Long userId = (Long) session.getAttribute("userId");
         String userName = (String) session.getAttribute("userName");
         String userRole = (String) session.getAttribute("userRole");
 
-        if (userName == null || userId == null) return "redirect:/login";
+        if (userName == null || userId == null) return "redirect:/LoginPage";
         
         // Ensure role-specific record exists (Lazy Initialization)
         ensureRoleRecordExists(userId, userRole);
@@ -122,10 +122,10 @@ public class UserController {
         target.setDateOfBirth(source.getDateOfBirth());
     }
 
-    @GetMapping("/profile")
+    @GetMapping("/ProfilePage")
     public String openProfilePage(HttpSession session, Model model) {
         Long userId = (Long) session.getAttribute("userId");
-        if (userId == null) return "redirect:/login";
+        if (userId == null) return "redirect:/LoginPage";
 
         model.addAttribute("userName", session.getAttribute("userName"));
         model.addAttribute("userLastName", session.getAttribute("userLastName"));
@@ -139,14 +139,14 @@ public class UserController {
     // LOGIN FLOW
     // ============================================================
 
-    @GetMapping("/login")
+    @GetMapping("/LoginPage")
     public String openLoginPage() {
         // 3. UserController - open() - LoginPage
         return "LoginPage";
     }
 
     // 5. LoginPage - validateUser() - UserController
-    @PostMapping("/login")
+    @PostMapping("/LoginPage")
     public String validateUser(@RequestParam String email, @RequestParam String password, 
                                HttpSession session, RedirectAttributes redirectAttributes) {
         // 6. UserController - checkUserInfo() - User(entity)
@@ -161,11 +161,11 @@ public class UserController {
             session.setAttribute("userEmail", user.getEmail());
             
             // 8. UserController - open() - MainPage
-            return "redirect:/main";
+            return "redirect:/MainPage";
         } else {
             // 9. UserController - reply display error message - LoginPage
             redirectAttributes.addFlashAttribute("errorMessage", "Invalid email or password");
-            return "redirect:/login";
+            return "redirect:/LoginPage";
         }
     }
 
@@ -184,7 +184,7 @@ public class UserController {
     public String logout(HttpSession session) {
         session.invalidate();
         // 3. UserController - open() - LoginPage
-        return "redirect:/login";
+        return "redirect:/LoginPage";
     }
 
     // ============================================================
@@ -192,7 +192,7 @@ public class UserController {
     // ============================================================
 
     // 2. Login - requestRegisterPage() - UserController
-    @GetMapping("/register")
+    @GetMapping("/RegisterPage")
     public String requestRegisterPage(Model model) {
         // 3. UserController - open() - RegisterPage
         model.addAttribute("user", new User());
@@ -200,7 +200,7 @@ public class UserController {
     }
 
     // 5. RegisterPage - checkValidation - UserController
-    @PostMapping("/register")
+    @PostMapping("/RegisterPage")
     @Transactional
     public String checkValidation(@ModelAttribute User user, RedirectAttributes redirectAttributes) {
         // 6. UserController - validate() - UserController
@@ -218,11 +218,11 @@ public class UserController {
             
             // 12. UserController - open() - LoginPage
             redirectAttributes.addFlashAttribute("successMessage", "Registration successful!");
-            return "redirect:/login";
+            return "redirect:/LoginPage";
         } else {
             // 13. UserController - reply show error message - RegisterPage
             redirectAttributes.addFlashAttribute("errorMessage", error);
-            return "redirect:/register";
+            return "redirect:/RegisterPage";
         }
     }
 

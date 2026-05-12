@@ -1,144 +1,146 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Edit Group — Event Management</title>
   <link rel="stylesheet" href="../css/groups.css" />
 </head>
+
 <body>
 
-<nav class="topbar">
-  <a class="topbar-brand" href="#">⬡ OrientApp</a>
-  <div class="topbar-nav">
-    <a href="#">Events</a>
-    <a href="GroupPage.html">Groups</a>
-    <a href="#">Profile</a>
-  </div>
-</nav>
-
-<main class="page-wrapper">
-
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Edit <span>Group</span></h1>
-      <p class="page-subtitle" id="groupSubtitle">Loading…</p>
+  <nav class="topbar">
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
+    <div class="topbar-nav">
+      <a href="/MainPage">Events</a>
+      <a href="/GroupPage" class="active">Groups</a>
+      <a href="/ProfilePage">Profile</a>
+      <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
     </div>
-    <a href="GroupPage.html" class="btn btn-ghost">← Back</a>
-  </div>
+  </nav>
 
-  <div class="card" style="max-width:600px;">
+  <main class="page-wrapper">
 
-    <div id="loadingState" style="display:flex;justify-content:center;padding:2rem;">
-      <div class="spinner"></div>
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Edit <span>Group</span></h1>
+        <p class="page-subtitle" id="groupSubtitle">Loading…</p>
+      </div>
+      <a href="/GroupPage" class="btn btn-ghost">← Back</a>
     </div>
 
-    <div id="contentArea" style="display:none;">
-      <p class="section-heading">Current Members</p>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.75rem;">
-        Check the members you want to <strong style="color:var(--red)">remove</strong> from the group.
-        The leader cannot be removed.
-      </p>
+    <div class="card" style="max-width:600px;">
 
-      <div class="member-list" id="memberList"></div>
-
-      <hr class="divider" />
-      <p class="section-heading">Add Members</p>
-      <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.75rem;">
-        Select participants registered for this event who are not yet in a group.
-      </p>
-
-      <div class="checkbox-list" id="addCandidateList"></div>
-
-      <hr class="divider" />
-
-      <div id="selectedNotice"
-           style="display:none;font-size:0.85rem;color:var(--red);margin-bottom:0.75rem;">
-        <span id="selectedCount">0</span> member(s) marked for removal.
+      <div id="loadingState" style="display:flex;justify-content:center;padding:2rem;">
+        <div class="spinner"></div>
       </div>
 
-      <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">
-        <a href="GroupPage.html" class="btn btn-ghost">Cancel</a>
-        <button class="btn btn-primary" id="saveBtn" onclick="saveChanges()">
-          Save Changes
-        </button>
+      <div id="contentArea" style="display:none;">
+        <p class="section-heading">Current Members</p>
+        <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.75rem;">
+          Check the members you want to <strong style="color:var(--red)">remove</strong> from the group.
+          The leader cannot be removed.
+        </p>
+
+        <div class="member-list" id="memberList"></div>
+
+        <hr class="divider" />
+        <p class="section-heading">Add Members</p>
+        <p style="font-size:0.83rem;color:var(--text-muted);margin-bottom:0.75rem;">
+          Select participants registered for this event who are not yet in a group.
+        </p>
+
+        <div class="checkbox-list" id="addCandidateList"></div>
+
+        <hr class="divider" />
+
+        <div id="selectedNotice" style="display:none;font-size:0.85rem;color:var(--red);margin-bottom:0.75rem;">
+          <span id="selectedCount">0</span> member(s) marked for removal.
+        </div>
+
+        <div style="display:flex;gap:0.75rem;justify-content:flex-end;flex-wrap:wrap;">
+          <a href="/GroupPage" class="btn btn-ghost">Cancel</a>
+          <button class="btn btn-primary" id="saveBtn" onclick="saveChanges()">
+            Save Changes
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Remove confirmation modal -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+      <p class="modal-title">Remove Members?</p>
+      <p style="color:var(--text-muted);font-size:0.9rem;" id="confirmMsg">
+        You are about to remove selected members from the group.
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeConfirmModal()">Cancel</button>
+        <button class="btn btn-danger" id="confirmSaveBtn">Remove &amp; Save</button>
       </div>
     </div>
-
   </div>
 
-</main>
+  <div class="toast-container" id="toastContainer"></div>
 
-<!-- Remove confirmation modal -->
-<div class="modal-overlay" id="confirmModal">
-  <div class="modal">
-    <p class="modal-title">Remove Members?</p>
-    <p style="color:var(--text-muted);font-size:0.9rem;" id="confirmMsg">
-      You are about to remove selected members from the group.
-    </p>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeConfirmModal()">Cancel</button>
-      <button class="btn btn-danger" id="confirmSaveBtn">Remove &amp; Save</button>
-    </div>
-  </div>
-</div>
+  <script>
+    const API = '/api/groups';
+    const ME_ID = 1; // from session
+    const params = new URLSearchParams(window.location.search);
+    const GROUP_ID = parseInt(params.get('groupId'));
 
-<div class="toast-container" id="toastContainer"></div>
+    let currentMembers = [];
+    const toRemove = new Set();
 
-<script>
-  const API    = '/api/groups';
-  const ME_ID  = 1; // from session
-  const params = new URLSearchParams(window.location.search);
-  const GROUP_ID = parseInt(params.get('groupId'));
+    document.addEventListener('DOMContentLoaded', loadGroup);
 
-  let currentMembers = [];
-  const toRemove = new Set();
+    async function loadGroup() {
+      if (!GROUP_ID) { toast('No group specified.', 'error'); return; }
+      try {
+        // Load full group info via members endpoint
+        const res = await fetch(`${API}/${GROUP_ID}/members`);
+        const members = await res.json();
+        currentMembers = members;
 
-  document.addEventListener('DOMContentLoaded', loadGroup);
+        // Also fetch group info for subtitle
+        const gRes = await fetch(`${API}?participantId=${ME_ID}`);
+        const groups = await gRes.json();
+        const group = groups.find(g => g.id === GROUP_ID);
+        if (group) {
+          document.getElementById('groupSubtitle').textContent = `Group #${group.groupNumber} — ${group.eventName}`;
+          await loadCandidates(group.eventId);
+        }
 
-  async function loadGroup() {
-    if (!GROUP_ID) { toast('No group specified.', 'error'); return; }
-    try {
-      // Load full group info via members endpoint
-      const res  = await fetch(`${API}/${GROUP_ID}/members`);
-      const members = await res.json();
-      currentMembers = members;
-
-      // Also fetch group info for subtitle
-      const gRes = await fetch(`${API}?participantId=${ME_ID}`);
-      const groups = await gRes.json();
-      const group  = groups.find(g => g.id === GROUP_ID);
-      if (group) {
-        document.getElementById('groupSubtitle').textContent = `Group #${group.groupNumber} — ${group.eventName}`;
-        await loadCandidates(group.eventId);
+        hide('loadingState');
+        show('contentArea');
+        renderMembers(members);
+      } catch (e) {
+        toast('Failed to load group.', 'error');
       }
-
-      hide('loadingState');
-      show('contentArea');
-      renderMembers(members);
-    } catch (e) {
-      toast('Failed to load group.', 'error');
     }
-  }
 
-  async function loadCandidates(eventId) {
-    try {
-      const res  = await fetch(`${API}/events/${eventId}/participants`);
-      const data = await res.json();
-      const list = document.getElementById('addCandidateList');
+    async function loadCandidates(eventId) {
+      try {
+        const res = await fetch(`${API}/events/${eventId}/participants`);
+        const data = await res.json();
+        const list = document.getElementById('addCandidateList');
 
-      // Filter out people already in the group
-      const currentIds = new Set(currentMembers.map(m => m.participantId));
-      const available  = data.filter(p => !currentIds.has(p.participantId));
+        // Filter out people already in the group
+        const currentIds = new Set(currentMembers.map(m => m.participantId));
+        const available = data.filter(p => !currentIds.has(p.participantId));
 
-      if (!available.length) {
-        list.innerHTML = `<p style="color:var(--text-muted);font-size:0.85rem">No available participants.</p>`;
-        return;
-      }
-      available.forEach(p => {
-        const item = document.createElement('label');
-        item.className = 'checkbox-item';
-        item.innerHTML = `
+        if (!available.length) {
+          list.innerHTML = `<p style="color:var(--text-muted);font-size:0.85rem">No available participants.</p>`;
+          return;
+        }
+        available.forEach(p => {
+          const item = document.createElement('label');
+          item.className = 'checkbox-item';
+          item.innerHTML = `
         <input type="checkbox" value="${p.participantId}" />
         <div class="member-avatar-lg">${initials(p.fullName)}</div>
         <div class="member-info">
@@ -147,24 +149,24 @@
         </div>
         <div class="star-rating">${starsHtml(p.rating)}</div>
       `;
-        list.appendChild(item);
-      });
-    } catch {
-      toast('Could not load available participants.', 'error');
+          list.appendChild(item);
+        });
+      } catch {
+        toast('Could not load available participants.', 'error');
+      }
     }
-  }
 
-  function renderMembers(members) {
-    const list = document.getElementById('memberList');
-    list.innerHTML = '';
-    members.forEach(m => {
-      const isLeader  = m.role === 'leader';
-      const isMe      = m.participantId === ME_ID;
-      const row       = document.createElement('div');
-      row.className   = 'member-row';
-      row.id          = `member-${m.id}`;
+    function renderMembers(members) {
+      const list = document.getElementById('memberList');
+      list.innerHTML = '';
+      members.forEach(m => {
+        const isLeader = m.role === 'leader';
+        const isMe = m.participantId === ME_ID;
+        const row = document.createElement('div');
+        row.className = 'member-row';
+        row.id = `member-${m.id}`;
 
-      row.innerHTML = `
+        row.innerHTML = `
         <div class="member-avatar-lg">${initials(m.fullName)}</div>
         <div class="member-info">
           <div class="member-name">${m.fullName} ${isMe ? '<span style="color:var(--text-muted)">(you)</span>' : ''}</div>
@@ -172,113 +174,114 @@
         </div>
         <div class="star-rating">${starsHtml(m.rating)}</div>
         ${isLeader
-          ? `<span class="badge badge-leader">★ Leader</span>`
-          : `<button class="btn btn-danger btn-sm" onclick="toggleRemove(${m.participantId}, this)">
+            ? `<span class="badge badge-leader">★ Leader</span>`
+            : `<button class="btn btn-danger btn-sm" onclick="toggleRemove(${m.participantId}, this)">
                Remove
              </button>`
-        }
+          }
       `;
-      list.appendChild(row);
-    });
-  }
-
-  function toggleRemove(participantId, btn) {
-    if (toRemove.has(participantId)) {
-      toRemove.delete(participantId);
-      btn.textContent  = 'Remove';
-      btn.style.opacity = '1';
-      btn.closest('.member-row').style.opacity = '1';
-    } else {
-      toRemove.add(participantId);
-      btn.textContent  = 'Undo';
-      btn.style.background = 'var(--red)';
-      btn.style.color  = '#fff';
-      btn.closest('.member-row').style.opacity = '0.5';
-    }
-
-    const notice = document.getElementById('selectedNotice');
-    document.getElementById('selectedCount').textContent = toRemove.size;
-    notice.style.display = toRemove.size ? '' : 'none';
-  }
-
-  function saveChanges() {
-    const memberIdsToAdd = [...document.querySelectorAll('#addCandidateList input:checked')]
-            .map(cb => parseInt(cb.value));
-
-    if (!toRemove.size && !memberIdsToAdd.length) {
-      toast('No changes made.', 'error');
-      return;
-    }
-
-    const removeNames = currentMembers
-            .filter(m => toRemove.has(m.participantId))
-            .map(m => m.fullName).join(', ');
-
-    const msg = [
-      toRemove.size ? `Remove: ${removeNames}` : '',
-      memberIdsToAdd.length ? `Add ${memberIdsToAdd.length} member(s)` : ''
-    ].filter(Boolean).join(' | ');
-
-    document.getElementById('confirmMsg').textContent = msg + ' — confirm?';
-    document.getElementById('confirmModal').classList.add('open');
-    document.getElementById('confirmSaveBtn').onclick = doSave;
-  }
-
-  function closeConfirmModal() {
-    document.getElementById('confirmModal').classList.remove('open');
-  }
-
-  async function doSave() {
-    const btn = document.getElementById('confirmSaveBtn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span>';
-    try {
-      const memberIdsToAdd = [...document.querySelectorAll('#addCandidateList input:checked')]
-              .map(cb => parseInt(cb.value));
-      const res  = await fetch(`${API}/${GROUP_ID}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          leaderId: ME_ID,
-          memberIdsToRemove: Array.from(toRemove),
-          memberIdsToAdd: memberIdsToAdd
-        })
+        list.appendChild(row);
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      closeConfirmModal();
-      toRemove.clear();
-      toast('Group updated successfully.', 'success');
-      loadGroup();
-    } catch (e) {
-      toast(e.message || 'Failed to save changes.', 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = 'Remove &amp; Save';
     }
-  }
 
-  // ── Helpers ───────────────────────────────────────────────
-  function initials(name = '') {
-    const p = name.split(' ');
-    return (p[0][0] + (p[1]?.[0] || '')).toUpperCase();
-  }
+    function toggleRemove(participantId, btn) {
+      if (toRemove.has(participantId)) {
+        toRemove.delete(participantId);
+        btn.textContent = 'Remove';
+        btn.style.opacity = '1';
+        btn.closest('.member-row').style.opacity = '1';
+      } else {
+        toRemove.add(participantId);
+        btn.textContent = 'Undo';
+        btn.style.background = 'var(--red)';
+        btn.style.color = '#fff';
+        btn.closest('.member-row').style.opacity = '0.5';
+      }
 
-  function starsHtml(rating = 0) {
-    const r = Math.round(rating);
-    return Array.from({length: 5}, (_, i) => i < r ? '★' : '☆').join('');
-  }
+      const notice = document.getElementById('selectedNotice');
+      document.getElementById('selectedCount').textContent = toRemove.size;
+      notice.style.display = toRemove.size ? '' : 'none';
+    }
 
-  function show(id) { document.getElementById(id).style.display = ''; }
-  function hide(id) { document.getElementById(id).style.display = 'none'; }
+    function saveChanges() {
+      const memberIdsToAdd = [...document.querySelectorAll('#addCandidateList input:checked')]
+        .map(cb => parseInt(cb.value));
 
-  function toast(msg, type = 'success') {
-    const t = document.createElement('div');
-    t.className = `toast ${type}`;
-    t.textContent = msg;
-    document.getElementById('toastContainer').appendChild(t);
-    setTimeout(() => t.remove(), 3200);
-  }
-</script>
+      if (!toRemove.size && !memberIdsToAdd.length) {
+        toast('No changes made.', 'error');
+        return;
+      }
+
+      const removeNames = currentMembers
+        .filter(m => toRemove.has(m.participantId))
+        .map(m => m.fullName).join(', ');
+
+      const msg = [
+        toRemove.size ? `Remove: ${removeNames}` : '',
+        memberIdsToAdd.length ? `Add ${memberIdsToAdd.length} member(s)` : ''
+      ].filter(Boolean).join(' | ');
+
+      document.getElementById('confirmMsg').textContent = msg + ' — confirm?';
+      document.getElementById('confirmModal').classList.add('open');
+      document.getElementById('confirmSaveBtn').onclick = doSave;
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+    }
+
+    async function doSave() {
+      const btn = document.getElementById('confirmSaveBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+      try {
+        const memberIdsToAdd = [...document.querySelectorAll('#addCandidateList input:checked')]
+          .map(cb => parseInt(cb.value));
+        const res = await fetch(`${API}/${GROUP_ID}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            leaderId: ME_ID,
+            memberIdsToRemove: Array.from(toRemove),
+            memberIdsToAdd: memberIdsToAdd
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        closeConfirmModal();
+        toRemove.clear();
+        toast('Group updated successfully.', 'success');
+        loadGroup();
+      } catch (e) {
+        toast(e.message || 'Failed to save changes.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Remove &amp; Save';
+      }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────
+    function initials(name = '') {
+      const p = name.split(' ');
+      return (p[0][0] + (p[1]?.[0] || '')).toUpperCase();
+    }
+
+    function starsHtml(rating = 0) {
+      const r = Math.round(rating);
+      return Array.from({ length: 5 }, (_, i) => i < r ? '★' : '☆').join('');
+    }
+
+    function show(id) { document.getElementById(id).style.display = ''; }
+    function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+    function toast(msg, type = 'success') {
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.textContent = msg;
+      document.getElementById('toastContainer').appendChild(t);
+      setTimeout(() => t.remove(), 3200);
+    }
+  </script>
 </body>
+
 </html>

@@ -10,44 +10,81 @@ import com.app.services.ReviewService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
 
-@RestController
-@RequestMapping("/api/groups")
+@Controller
 public class GroupController {
 
     @Autowired private GroupService groupService;
     @Autowired private ReviewService reviewService;
 
+    private boolean isAuthenticated(HttpSession session) {
+        return session.getAttribute("userId") != null;
+    }
+
+    // ============================================================
+    // VIEW ROUTES
+    // ============================================================
+
+    @GetMapping("/GroupPage")
+    public String openGroupsPage(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        return "GroupPage";
+    }
+
+    @GetMapping("/GroupCreatePage")
+    public String openGroupCreatePage(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        return "GroupCreatePage";
+    }
+
+    @GetMapping("/GroupEditPage")
+    public String openGroupEditPage(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        return "GroupEditPage";
+    }
+
+    @GetMapping("/GroupMemberList")
+    public String openGroupMembersPage(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        return "GroupMemberList";
+    }
+
+    @GetMapping("/ReviewPage")
+    public String openReviewPage(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        return "ReviewPage";
+    }
+
+    // ============================================================
+    // API ROUTES
+    // ============================================================
+
     // ----------------------------------------------------------------
     // USE CASE 1: Peržiūrėti grupes  (View groups)
     // GET /api/groups?participantId=123
     // ----------------------------------------------------------------
-    @GetMapping
+    @GetMapping("/api/groups")
+    @ResponseBody
     public ResponseEntity<List<GroupDTO>> getUserGroups(@RequestParam(required = false) Long participantId) {
         return ResponseEntity.ok(groupService.getUserGroups(participantId));
     }
 
-    // ----------------------------------------------------------------
-    // USE CASE 2: Sukurti grupę  (Create group)
-    // POST /api/groups
-    // Body: { eventId, leaderId, memberIds: [] }
-    // ----------------------------------------------------------------
-    @PostMapping
+    @PostMapping("/api/groups")
+    @ResponseBody
     public ResponseEntity<?> createGroup(@RequestBody GroupCreateRequest request) {
         GroupDTO created = groupService.createGroup(request.leaderId, request.eventId, request.memberIds);
         return new ResponseEntity<>(created, HttpStatus.CREATED); // Returns 201
     }
 
-    // ----------------------------------------------------------------
-    // USE CASE 3: Redaguoti grupę  (Edit group – remove members)
-    // PUT /api/groups/{groupId}
-    // Body: { leaderId, memberIdsToRemove: [] }
-    // ----------------------------------------------------------------
-    @PutMapping("/{groupId}")
+    @PutMapping("/api/groups/{groupId}")
+    @ResponseBody
     public ResponseEntity<?> editGroup(@PathVariable Long groupId,
                                        @RequestBody Map<String, Object> body) {
         try {
@@ -68,12 +105,8 @@ public class GroupController {
         }
     }
 
-
-    // ----------------------------------------------------------------
-    // USE CASE 4: Pašalinti grupę  (Delete group)
-    // DELETE /api/groups/{groupId}?leaderId=123
-    // ----------------------------------------------------------------
-    @DeleteMapping("/{groupId}")
+    @DeleteMapping("/api/groups/{groupId}")
+    @ResponseBody
     public ResponseEntity<?> deleteGroup(@PathVariable Long groupId,
                                          @RequestParam Long leaderId) {
         try {
@@ -81,27 +114,23 @@ public class GroupController {
             return ResponseEntity.ok(Map.of("message", "Group deleted successfully."));
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-            // return ResponseEntity.noContent().build(); // Returns 204 No Content GAL PAKEIST I SITA
         }
     }
 
-    // ----------------------------------------------------------------
-    // USE CASE 5: Peržiūrėti atsiliepimus apie grupės narį  (View / write review)
-    // GET  /api/groups/{groupId}/members          → list members
-    // GET  /api/groups/members/{participantId}/reviews → reviews for member
-    // POST /api/groups/members/{participantId}/reviews → write review
-    // ----------------------------------------------------------------
-    @GetMapping("/{groupId}/members")
+    @GetMapping("/api/groups/{groupId}/members")
+    @ResponseBody
     public ResponseEntity<List<GroupMemberDTO>> getGroupMembers(@PathVariable Long groupId) {
         return ResponseEntity.ok(groupService.getGroupMembers(groupId));
     }
 
-    @GetMapping("/members/{participantId}/reviews")
+    @GetMapping("/api/groups/members/{participantId}/reviews")
+    @ResponseBody
     public ResponseEntity<List<ReviewDTO>> getMemberReviews(@PathVariable Long participantId) {
         return ResponseEntity.ok(reviewService.getReviewsForParticipant(participantId));
     }
 
-    @PostMapping("/members/{participantId}/reviews")
+    @PostMapping("/api/groups/members/{participantId}/reviews")
+    @ResponseBody
     public ResponseEntity<?> writeReview(@PathVariable Long participantId,
                                          @RequestBody ReviewDTO dto,
                                          @RequestParam Long authorId) {
@@ -114,15 +143,14 @@ public class GroupController {
         }
     }
 
-    // ----------------------------------------------------------------
-    // HELPER endpoints used by the frontend
-    // ----------------------------------------------------------------
-    @GetMapping("/events/future")
+    @GetMapping("/api/groups/events/future")
+    @ResponseBody
     public ResponseEntity<List<Event>> getFutureEvents(@RequestParam(required = false) Long participantId) {
         return ResponseEntity.ok(groupService.getFutureEvents(participantId));
     }
 
-    @GetMapping("/events/{eventId}/participants")
+    @GetMapping("/api/groups/events/{eventId}/participants")
+    @ResponseBody
     public ResponseEntity<List<GroupMemberDTO>> getEventParticipants(@PathVariable Long eventId) {
         return ResponseEntity.ok(groupService.getEventParticipants(eventId));
     }
