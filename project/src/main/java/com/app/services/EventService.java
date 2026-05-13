@@ -7,7 +7,6 @@ import com.app.repositories.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -32,7 +31,7 @@ public class EventService {
     }
 
     // ----------------------------------------------------------------
-    // 2. GET SINGLE EVENT BY ID (for EventInfoPage)
+    // 2. GET SINGLE EVENT BY ID (for EventInfoPage / RegisterToEventPage)
     // ----------------------------------------------------------------
     public EventDTO getEventById(Long id) {
         Event event = eventRepository.findById(id)
@@ -42,8 +41,6 @@ public class EventService {
 
     // ----------------------------------------------------------------
     // 3. GET RECOMMENDED EVENTS
-    // Prioritises upcoming events, sorted by nearest start date,
-    // then by completeness of information.
     // ----------------------------------------------------------------
     public List<EventDTO> getRecommendedEvents() {
         return List.of();
@@ -60,7 +57,52 @@ public class EventService {
     }
 
     // ----------------------------------------------------------------
-    // 5. REGISTER PARTICIPANT TO EVENT
+    // 5. CHECK IF PARTICIPANT IS FREE ON THE EVENT'S START DATE
+    //
+    // Called by UserController.checkUserOccupancy() — matches the sequence:
+    //   :UserController → :Participant: checkUserOccupancy()
+    //   :Participant    → :UserController: occupancy
+    //
+    // Returns true if the participant has no other event on that day,
+    // and the event itself is registerable.
+    // ----------------------------------------------------------------
+    public boolean isParticipantFree(Long participantId, Long eventId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+
+        if (!participantRepository.existsById(participantId)) {
+            throw new RuntimeException("Participant not found");
+        }
+
+        if (event.getStatus() != Event.EventStatus.not_started) {
+            return false;
+        }
+
+        if (registrationRepository.existsByParticipantIdAndEventId(participantId, eventId)) {
+            return false;
+        }
+
+        if (event.getStartDate() != null) {
+            List<Registration> existing = registrationRepository.findByParticipantId(participantId);
+            for (Registration reg : existing) {
+                if (reg.getEvent() != null
+                        && event.getStartDate().equals(reg.getEvent().getStartDate())) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // ----------------------------------------------------------------
+    // 6. REGISTER PARTICIPANT TO EVENT
+    //
+    // Called by UserController.participatesInEvent() — matches the sequence:
+    //   :UserController → :Participant: participatesInEvent()
+    //   :Participant    → :UserController: participation
+    //
+    // At this point occupancy has already been verified by isParticipantFree().
     // ----------------------------------------------------------------
     public void registerToEvent(Long participantId, Long eventId) {
         Event event = eventRepository.findById(eventId)
@@ -69,33 +111,15 @@ public class EventService {
         Participant participant = participantRepository.findById(participantId)
                 .orElseThrow(() -> new RuntimeException("Participant not found"));
 
-        if (event.getStatus() != Event.EventStatus.not_started) {
-            throw new RuntimeException("Cannot register for an event that has already started or finished.");
-        }
-
-        if (registrationRepository.existsByParticipantIdAndEventId(participantId, eventId)) {
-            throw new RuntimeException("Already registered for this event.");
-        }
-
-        // Check occupancy
-        if (event.getStartDate() != null) {
-            List<Registration> existingRegistrations = registrationRepository.findByParticipantId(participantId);
-            for (Registration reg : existingRegistrations) {
-                if (reg.getEvent() != null && event.getStartDate().equals(reg.getEvent().getStartDate())) {
-                    throw new RuntimeException("Participant is busy on that day.");
-                }
-            }
-        }
-
         Registration registration = new Registration();
         registration.setEvent(event);
         registration.setParticipant(participant);
-        
+
         registrationRepository.save(registration);
     }
 
     // ----------------------------------------------------------------
-    // 6. FILTER OUT REGISTERED EVENTS
+    // 7. FILTER OUT REGISTERED EVENTS
     // ----------------------------------------------------------------
     public List<EventDTO> filterOutRegisteredEvents(List<EventDTO> events, Long participantId) {
         List<Registration> registrations = registrationRepository.findByParticipantId(participantId);
@@ -110,7 +134,7 @@ public class EventService {
     }
 
     // ----------------------------------------------------------------
-    // 7. GET REGISTERED EVENTS
+    // 8. GET REGISTERED EVENTS
     // ----------------------------------------------------------------
     public List<EventDTO> getRegisteredEvents(Long participantId) {
         return registrationRepository.findByParticipantId(participantId).stream()
@@ -120,12 +144,12 @@ public class EventService {
     }
 
     // ----------------------------------------------------------------
-    // 8. CANCEL REGISTRATION
+    // 9. CANCEL REGISTRATION
     // ----------------------------------------------------------------
     public void cancelRegistration(Long participantId, Long eventId) {
         Registration reg = registrationRepository.findByParticipantIdAndEventId(participantId, eventId)
                 .orElseThrow(() -> new RuntimeException("Registration not found"));
-                
+
         registrationRepository.delete(reg);
     }
 
@@ -144,7 +168,6 @@ public class EventService {
         dto.setStatus(e.getStatus() != null ? e.getStatus().name() : null);
         dto.setThumbnail(e.getThumbnail());
 
-        // Flatten organizer info
         if (e.getOrganizer() != null) {
             Organizer org = e.getOrganizer();
             dto.setOrganizerId(org.getId());

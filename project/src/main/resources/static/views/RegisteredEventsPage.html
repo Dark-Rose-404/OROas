@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8" />
@@ -15,6 +15,8 @@
             overflow: hidden;
             display: flex;
             flex-direction: column;
+            position: relative;
+            /* needed for confirm-screen overlay */
             transition: border-color var(--transition), transform var(--transition);
             animation: fadeUp 0.35s ease both;
         }
@@ -131,6 +133,35 @@
             justify-content: flex-end;
             flex-wrap: wrap;
         }
+
+        /* ── ConfirmScreen overlay (inside card) ──────────────────── */
+        .confirm-screen {
+            position: absolute;
+            inset: 0;
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            border-radius: var(--radius-lg);
+            z-index: 10;
+        }
+
+        .confirm-screen p {
+            font-size: 0.9rem;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .confirm-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
     </style>
 </head>
 
@@ -158,10 +189,9 @@
             </div>
         </div>
 
-        <!-- Loading state -->
-        <div id="loading" style="display:flex;justify-content:center;padding:4rem;">
-            <div class="spinner"></div>
-        </div>
+        <!-- Server-side load error -->
+        <div th:if="${loadError}" class="toast error" style="position:static;margin-bottom:1rem;"
+            th:text="${loadError}"></div>
 
         <!-- Empty state -->
         <div id="empty" class="empty-state" style="display:none;">
@@ -182,28 +212,20 @@
     <!-- ── Toast container ────────────────────────────────────── -->
     <div class="toast-container" id="toastContainer"></div>
 
+    <!--
+        ── Data injection ───────────────────────────────────────────
+        :EventController → :RegisteredEventsPage: registeredEvents
+    -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const registeredEvents = /*[[${registeredEvents}]]*/[];
+        /*]]>*/
+    </script>
+
     <script>
-        const API_REGISTERED_EVENTS = '/api/events/registered';
-
-        document.addEventListener('DOMContentLoaded', loadRegisteredEvents);
-
-        async function loadRegisteredEvents() {
-            try {
-                const res = await fetch(API_REGISTERED_EVENTS);
-                const events = await res.json();
-
-                if (!res.ok) throw new Error(events.error || 'Failed to load registered events');
-
-                renderEvents(events);
-            } catch (e) {
-                toast(e.message, 'error');
-                hide('loading');
-                show('empty');
-            }
-        }
+        document.addEventListener('DOMContentLoaded', () => renderEvents(registeredEvents));
 
         function renderEvents(events) {
-            hide('loading');
             const grid = document.getElementById('eventsGrid');
             grid.innerHTML = '';
 
@@ -216,9 +238,7 @@
             hide('empty');
             show('allEventsSection');
 
-            events.forEach((e, i) => {
-                grid.appendChild(createEventCard(e, i));
-            });
+            events.forEach((e, i) => grid.appendChild(createEventCard(e, i)));
         }
 
         function createEventCard(event, index) {
@@ -254,42 +274,94 @@
                     </div>
                 </div>
                 <div class="event-card-footer">
-                    ${event.status !== 'finished' ?
-                    `<button class="btn btn-danger btn-sm" onclick="cancelParticipation(${event.id})">Cancel</button>` : ''}
+                    ${event.status !== 'finished'
+                    ? `<button class="btn btn-danger btn-sm" onclick="cancelParticipation(${event.id})">Cancel</button>`
+                    : ''}
                     <button class="btn btn-ghost btn-sm" onclick="reviewOrganizer(${event.organizerId})">Review Organizer</button>
+                </div>
+
+                <!--
+                    ConfirmScreen
+                    Shown  by: cancelParticipation()  — step 2: Show ConfirmScreen
+                    Hidden by: confirmCancellation()  — step 8: hideConfirmScreen (after participantDeleted)
+                    Hidden by: cancelCancellation()   — cancel branch step 2: hideConfirmScreen
+                -->
+                <div class="confirm-screen" id="confirm-${event.id}" style="display:none;" aria-hidden="true">
+                    <p>Are you sure you want to cancel your participation in
+                       <strong>${event.name || 'this event'}</strong>?
+                    </p>
+                    <div class="confirm-actions">
+                        <button class="btn btn-danger btn-sm" onclick="confirmCancellation(${event.id})">Yes, cancel</button>
+                        <button class="btn btn-ghost  btn-sm" onclick="cancelCancellation(${event.id})">No, go back</button>
+                    </div>
                 </div>
             `;
 
             return card;
         }
 
-        async function cancelParticipation(eventId) {
-            if (!confirm('Are you sure you want to cancel your participation?')) return;
+        // ════════════════════════════════════════════════════════════
+        // USE CASE: Atšaukti dalyvavimą renginyje (Cancel Participation)
+        // ════════════════════════════════════════════════════════════
 
+        // Step 1: :Participant → :RegisteredEventsPage: cancelParticipation()
+        // Step 2: :RegisteredEventsPage → :Participant: Show ConfirmScreen
+        function cancelParticipation(eventId) {
+            const screen = document.getElementById(`confirm-${eventId}`);
+            screen.style.display = 'flex';
+            screen.setAttribute('aria-hidden', 'false');
+        }
+
+        // alt [Wants to confirm]
+        // Step 1: :Participant → :RegisteredEventsPage: confirmCancellation()
+        // Step 2: :RegisteredEventsPage → :UserController: removeParticipant()
+        // Steps 3–6 are handled inside UserController.removeParticipant()
+        // Step 7: :UserController → :RegisteredEventsPage: participantDeleted
+        // Step 8: :RegisteredEventsPage → :Participant: hideConfirmScreen
+        async function confirmCancellation(eventId) {
             try {
-                const res = await fetch(`/api/user/events/${eventId}/cancel`, {
-                    method: 'DELETE'
-                });
+                // Step 2: :RegisteredEventsPage → :UserController: removeParticipant()
+                const res = await fetch(`/api/user/events/${eventId}/cancel`, { method: 'DELETE' });
                 const data = await res.json();
 
                 if (!res.ok) throw new Error(data.error || 'Failed to cancel participation');
 
-                toast(data.message || 'Participation cancelled', 'success');
-                // Reload list
-                document.getElementById('loading').style.display = '';
-                document.getElementById('allEventsSection').style.display = 'none';
-                loadRegisteredEvents();
+                // Step 7: :UserController → :RegisteredEventsPage: participantDeleted
+                if (data.participantDeleted) {
+                    toast(data.message || 'Participation cancelled', 'success');
+
+                    // Step 8: :RegisteredEventsPage → :Participant: hideConfirmScreen
+                    const card = document.getElementById(`event-card-${eventId}`);
+                    if (card) card.remove();
+
+                    const remaining = document.querySelectorAll('.event-card');
+                    if (remaining.length === 0) {
+                        hide('allEventsSection');
+                        show('empty');
+                    }
+                }
             } catch (err) {
+                cancelCancellation(eventId); // dismiss screen on error
                 toast(err.message, 'error');
             }
         }
 
+        // alt [Wants to cancel]
+        // Step 1: :Participant → :RegisteredEventsPage: cancelCancellation()
+        // Step 2: :RegisteredEventsPage → :Participant: hideConfirmScreen
+        function cancelCancellation(eventId) {
+            const screen = document.getElementById(`confirm-${eventId}`);
+            screen.style.display = 'none';
+            screen.setAttribute('aria-hidden', 'true');
+        }
+
+        // ── alt [Wants to Review an Organizer] ──────────────────────
+        // ref: Įvertinti organizatorių
         function reviewOrganizer(organizerId) {
             if (!organizerId) {
                 toast('No organizer associated with this event.', 'error');
                 return;
             }
-            // Ref / Placeholder for future task
             window.location.href = `/ReviewPage?organizerId=${organizerId}`;
         }
 

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -132,7 +133,8 @@
             margin-top: 0.5rem;
         }
 
-        .topbar-nav a:hover, .topbar-nav a.active {
+        .topbar-nav a:hover,
+        .topbar-nav a.active {
             color: var(--green);
         }
 
@@ -145,6 +147,7 @@
         }
     </style>
 </head>
+
 <body>
     <nav class="topbar">
         <a class="topbar-brand" href="#">⬡ OrientApp</a>
@@ -159,29 +162,30 @@
 
     <main class="page-wrapper">
         <div class="profile-container">
-        <div class="profile-header">
-            <h1>Your Profile</h1>
-            <span class="role-badge" th:text="${userRole}">Participant</span>
-        </div>
-
-        <div class="info-grid">
-            <div class="info-item">
-                <span class="info-label">Full Name</span>
-                <div class="info-value" th:text="${userName + ' ' + userLastName}">John Doe</div>
+            <div class="profile-header">
+                <h1>Your Profile</h1>
+                <span class="role-badge" th:text="${userRole}">Participant</span>
             </div>
-            <div class="info-item">
-                <span class="info-label">Email Address</span>
-                <div class="info-value" th:text="${userEmail}">john.doe@example.com</div>
-            </div>
-        </div>
 
-        <div class="actions">
-            <!-- Show Free Days button only if user is participant -->
-            <a th:if="${userRole != null && userRole.toLowerCase() == 'participant'}" 
-               href="/FreeDaysPage" class="btn btn-primary">Manage Free Days</a>
-            <a href="/MainPage" class="btn btn-secondary">Back to Dashboard</a>
-            <a href="/logout" class="btn btn-logout">Log Out</a>
-        </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Full Name</span>
+                    <div class="info-value" th:text="${userName + ' ' + userLastName}">John Doe</div>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Email Address</span>
+                    <div class="info-value" th:text="${userEmail}">john.doe@example.com</div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <!-- Show Free Days button only if user is participant -->
+                <a th:if="${userRole != null && userRole.toLowerCase() == 'participant'}" href="/FreeDaysPage"
+                    class="btn btn-primary">Manage Free Days</a>
+                <a href="/MainPage" class="btn btn-secondary">Back to Dashboard</a>
+                <a href="/logout" class="btn btn-logout">Log Out</a>
+            </div>
     </main>
 </body>
+
 </html>

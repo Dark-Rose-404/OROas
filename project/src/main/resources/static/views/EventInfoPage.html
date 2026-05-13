@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Event Details — Event Management</title>
+  <title th:text="${event != null ? event.name + ' — Event Management' : 'Event Details — Event Management'}">Event
+    Details — Event Management</title>
   <meta name="description" content="View detailed event information, organizer details, and community reviews." />
   <link rel="stylesheet" href="../css/groups.css" />
   <style>
@@ -231,6 +232,36 @@
     .reviews-section .section-heading {
       margin-top: 0;
     }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-success {
+      background: rgba(74, 222, 128, 0.15);
+      color: var(--green);
+    }
+
+    .badge-leader {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--amber);
+    }
+
+    .badge-member {
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .badge-danger {
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--red);
+    }
   </style>
 </head>
 
@@ -254,7 +285,8 @@
     <!-- Header -->
     <div class="page-header">
       <div>
-        <h1 class="page-title" id="eventTitle">Loading…</h1>
+        <!-- ✅ RESTORED: event name now displays correctly -->
+        <h1 class="page-title" th:text="${event != null ? event.name : 'Event not found'}">Event Name</h1>
         <p class="page-subtitle" id="eventSubtitle"></p>
       </div>
       <div style="display:flex;gap:0.5rem;">
@@ -262,26 +294,30 @@
       </div>
     </div>
 
-    <!-- Loading state -->
-    <div id="loading" style="display:flex;justify-content:center;padding:4rem;">
-      <div class="spinner"></div>
-    </div>
-
-    <!-- Error state -->
-    <div id="errorState" class="empty-state" style="display:none;">
+    <!-- Error state — shown when controller sets eventError (event not found) -->
+    <div id="errorState" class="empty-state" th:if="${eventError != null}">
       <div class="icon">⚠️</div>
       <h3>Event not found</h3>
-      <p>The requested event could not be loaded.</p>
+      <p th:text="${eventError}">The requested event could not be loaded.</p>
       <br />
       <a href="/MainPage" class="btn btn-primary">Browse Events</a>
     </div>
 
-    <!-- ── Main content ──────────────────────────────────────── -->
-    <div id="contentArea" style="display:none;">
+    <!--
+      ── Main content ──────────────────────────────────────────
+      Server-side rendered event object (no initial client fetch)
+    -->
+    <div id="contentArea" th:if="${event != null}">
 
-      <!-- Hero image -->
+      <!-- Hero image with status pill -->
       <div class="detail-hero" id="heroArea">
-        <span class="hero-placeholder">🏔️</span>
+        <img th:if="${event.thumbnail != null}" th:src="${event.thumbnail}" th:alt="${event.name}" />
+        <span class="hero-placeholder" th:if="${event.thumbnail == null}">🏔️</span>
+        <span class="status-pill-lg" th:classappend="'status-' + ${event.status}" th:text="${event.status == 'not_started' ? 'Upcoming' :
+                     event.status == 'started'     ? 'In Progress' :
+                     event.status == 'finished'    ? 'Finished' :
+                     event.status == 'cancelled'   ? 'Cancelled' : event.status}">
+        </span>
       </div>
 
       <div class="detail-grid">
@@ -289,7 +325,7 @@
         <!-- Left column — event details -->
         <div class="detail-main">
 
-          <!-- Info block: Key Details -->
+          <!-- Info block: Key Details (all fields restored) -->
           <div class="info-block" style="animation-delay:0.05s">
             <p class="info-block-title">Event Details</p>
             <div class="info-row">
@@ -300,24 +336,36 @@
             <div class="info-row">
               <span class="info-icon">📍</span>
               <span class="info-label">Start</span>
-              <span class="info-value" id="infoStartAddr">—</span>
+              <span class="info-value" th:text="${event.startAddress != null ? event.startAddress : '—'}">—</span>
             </div>
             <div class="info-row">
               <span class="info-icon">🏁</span>
               <span class="info-label">Finish</span>
-              <span class="info-value" id="infoEndAddr">—</span>
+              <span class="info-value" th:text="${event.endAddress != null ? event.endAddress : '—'}">—</span>
             </div>
             <div class="info-row">
               <span class="info-icon">🔖</span>
               <span class="info-label">Status</span>
-              <span class="info-value" id="infoStatus">—</span>
+              <span class="info-value">
+                <span class="badge" th:classappend="${event.status == 'not_started' ? 'badge-success' : 
+                                                      event.status == 'started' ? 'badge-leader' : 
+                                                      event.status == 'finished' ? 'badge-member' : 
+                                                      event.status == 'cancelled' ? 'badge-danger' : 'badge-member'}"
+                  th:text="${event.status == 'not_started' ? 'Upcoming' :
+                               event.status == 'started'     ? 'In Progress' :
+                               event.status == 'finished'    ? 'Finished' :
+                               event.status == 'cancelled'   ? 'Cancelled' : event.status}">
+                </span>
+              </span>
             </div>
           </div>
 
           <!-- Info block: Description -->
-          <div class="info-block" id="descriptionBlock" style="animation-delay:0.1s">
+          <div class="info-block" style="animation-delay:0.1s">
             <p class="info-block-title">Description</p>
-            <p class="description-text" id="infoDescription">No description provided.</p>
+            <p class="description-text"
+              th:text="${event.description != null ? event.description : 'No description provided.'}">
+            </p>
           </div>
 
           <!-- ── Organizer Reviews section (initially hidden) ── -->
@@ -346,15 +394,18 @@
           <div class="organizer-card">
             <p class="info-block-title">Organizer</p>
             <div class="organizer-header">
-              <div class="organizer-avatar" id="organizerAvatar">?</div>
+              <div class="organizer-avatar" id="organizerAvatar"></div>
               <div class="organizer-info">
-                <div class="organizer-name" id="organizerName">Loading…</div>
+                <div class="organizer-name"
+                  th:text="${event.organizerName != null ? event.organizerName : 'Unknown Organizer'}">Unknown Organizer
+                </div>
                 <div class="organizer-role">Event Organizer</div>
               </div>
             </div>
-            <div class="organizer-rating" id="organizerRating" style="display:none;">
+            <div class="organizer-rating" th:if="${event.organizerRating != null}" id="organizerRatingBlock">
               <div class="star-rating" id="organizerStars"></div>
-              <span id="organizerRatingText"></span>
+              <span id="organizerRatingValue"
+                th:text="${#numbers.formatDecimal(event.organizerRating, 1, 1) + ' / 5.0'}"></span>
             </div>
           </div>
 
@@ -376,179 +427,65 @@
   <!-- ── Toast container ────────────────────────────────────── -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script>
-    // ── Config ──────────────────────────────────────────────────
+  <!--
+    Server-side event data injected into JavaScript context.
+    No additional fetch needed for main event details.
+  -->
+  <script th:inline="javascript">
+    /*<![CDATA[*/
+    const EVENT_ID = /*[[${event != null ? event.id : null}]]*/ null;
+    const organizerName = /*[[${event != null ? event.organizerName : ''}]]*/ '';
+    const organizerRating = /*[[${event != null ? event.organizerRating : null}]]*/ null;
+    // Date fields as ISO strings for safe formatting (restored from original)
+    const startDateISO = /*[[${event != null && event.startDate != null ? event.startDate : null}]]*/ null;
+    const endDateISO = /*[[${event != null && event.endDate != null ? event.endDate : null}]]*/ null;
+    /*]]>*/
+
     const API_EVENTS = '/api/events';
-    const ME_ID = 1;
 
-    const params = new URLSearchParams(window.location.search);
-    const EVENT_ID = parseInt(params.get('eventId'));
-
-    let currentEvent = null;
-
-    // ── Init ────────────────────────────────────────────────────
+    // ── Init: restore all dynamic UI pieces that rely on JS ─────────────────
     document.addEventListener('DOMContentLoaded', () => {
-      if (!EVENT_ID) {
-        hide('loading');
-        show('errorState');
-        return;
+      // If no event exists (error state already displayed), do nothing more
+      if (!EVENT_ID) return;
+
+      // 1) Organizer avatar initials
+      const avatar = document.getElementById('organizerAvatar');
+      if (avatar) avatar.textContent = getInitials(organizerName);
+
+      // 2) Render star rating if organizer rating is present (similar to original)
+      if (organizerRating != null) {
+        const starsEl = document.getElementById('organizerStars');
+        if (starsEl) starsEl.innerHTML = starsHtml(organizerRating);
+      } else {
+        // Hide rating block if no rating, but th:if already hides container; safe
       }
-      loadEvent();
+
+      // 3) Format and display date range (critical info from original)
+      const dateElement = document.getElementById('infoDate');
+      if (dateElement) {
+        dateElement.textContent = formatDateRange(startDateISO, endDateISO) || '—';
+      }
+
+      // 4) Set subtitle (Event #id · Full event information) like original page
+      const subtitleEl = document.getElementById('eventSubtitle');
+      if (subtitleEl && EVENT_ID) {
+        subtitleEl.textContent = `Event #${EVENT_ID} · Full event information`;
+      }
+
+      // 5) If event name is missing for any reason (fallback), ensure h1 is filled
+      //    But Thymeleaf already renders event.name. This is just a safety net.
+      const titleEl = document.querySelector('.page-title');
+      if (titleEl && (!titleEl.textContent || titleEl.textContent.trim() === 'Event Name')) {
+        // In case of server-side mis-render, we could try to fetch, but not needed.
+        // This is just a placeholder.
+      }
     });
 
     /**
-     * Per sequence diagram:
-     * EventController.showEvent() → getEvent() → open EventInfoPage
+     * Format date range exactly like original EventInfoPage
      */
-    async function loadEvent() {
-      try {
-        const res = await fetch(`${API_EVENTS}/${EVENT_ID}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Event not found');
-
-        currentEvent = data;
-        renderEventDetails(data);
-      } catch (e) {
-        hide('loading');
-        show('errorState');
-        toast(e.message, 'error');
-      }
-    }
-
-    function renderEventDetails(event) {
-      hide('loading');
-      show('contentArea');
-
-      // Title
-      document.getElementById('eventTitle').innerHTML =
-        `${event.name || 'Untitled Event'}`;
-      document.getElementById('eventSubtitle').textContent =
-        `Event #${event.id} · Full event information`;
-
-      // Hero
-      const hero = document.getElementById('heroArea');
-      if (event.thumbnail) {
-        hero.innerHTML = `<img src="${event.thumbnail}" alt="${event.name}" />`;
-      }
-      // Status pill on hero
-      const statusLabel = {
-        'not_started': 'Upcoming',
-        'started': 'In Progress',
-        'finished': 'Finished',
-        'cancelled': 'Cancelled'
-      }[event.status] || event.status || 'Unknown';
-
-      const pill = document.createElement('span');
-      pill.className = `status-pill-lg status-${event.status || 'not_started'}`;
-      pill.textContent = statusLabel;
-      hero.appendChild(pill);
-
-      // Details
-      document.getElementById('infoDate').textContent = formatDateRange(event.startDate, event.endDate);
-      document.getElementById('infoStartAddr').textContent = event.startAddress || '—';
-      document.getElementById('infoEndAddr').textContent = event.endAddress || '—';
-
-      const statusBadge = document.getElementById('infoStatus');
-      statusBadge.innerHTML = `<span class="badge badge-${statusBadgeClass(event.status)}">${statusLabel}</span>`;
-
-      // Description
-      const desc = document.getElementById('infoDescription');
-      desc.textContent = event.description || 'No description provided.';
-
-      // Organizer info
-      renderOrganizer(event);
-    }
-
-    function renderOrganizer(event) {
-      const name = event.organizerName || event.organizerFullName || 'Unknown Organizer';
-      const orgId = event.organizerId;
-
-      document.getElementById('organizerName').textContent = name;
-      document.getElementById('organizerAvatar').textContent = getInitials(name);
-
-      // If we have rating data
-      if (event.organizerRating != null) {
-        show('organizerRating');
-        document.getElementById('organizerStars').innerHTML = starsHtml(event.organizerRating);
-        document.getElementById('organizerRatingText').textContent =
-          `${event.organizerRating.toFixed(1)} / 5.0`;
-      }
-    }
-
-    // ── View Organizer Reviews ──────────────────────────────────
-    /**
-     * Per activity diagram:
-     * User can choose to view organizer reviews →
-     * System displays organizer reviews → process ends.
-     */
-    let reviewsLoaded = false;
-
-    function viewOrganizerReviews() {
-      const section = document.getElementById('reviewsSection');
-      const btn = document.getElementById('viewReviewsBtn');
-
-      if (section.style.display !== 'none') {
-        // Toggle off
-        section.style.display = 'none';
-        btn.innerHTML = '💬 View Organizer Reviews';
-        return;
-      }
-
-      // Show section
-      show('reviewsSection');
-      btn.innerHTML = '💬 Hide Organizer Reviews';
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-      if (!reviewsLoaded) {
-        loadOrganizerReviews();
-      }
-    }
-
-    async function loadOrganizerReviews() {
-      try {
-        // Call EventController: GET /api/events/{id}/organizer/reviews
-        const res = await fetch(`${API_EVENTS}/${EVENT_ID}/organizer/reviews`);
-        const reviews = await res.json();
-
-        hide('reviewsLoading');
-        reviewsLoaded = true;
-
-        if (!reviews.length) {
-          show('reviewsEmpty');
-          return;
-        }
-
-        renderReviews(reviews);
-      } catch {
-        hide('reviewsLoading');
-        toast('Failed to load organizer reviews.', 'error');
-      }
-    }
-
-    function renderReviews(reviews) {
-      const container = document.getElementById('reviewsList');
-      container.innerHTML = '';
-      reviews.forEach((r, i) => {
-        const card = document.createElement('div');
-        card.className = 'review-card';
-        card.style.animationDelay = `${i * 0.06}s`;
-        card.innerHTML = `
-        <div class="review-header">
-          <span class="review-title">${r.title || 'Untitled Review'}</span>
-          <div class="star-rating">${starsHtml(r.rating)}</div>
-        </div>
-        ${r.detailedText
-            ? `<p class="review-body">${r.detailedText}</p>`
-            : ''}
-        <p class="review-author">by ${r.authorName || 'Anonymous'}</p>
-      `;
-        container.appendChild(card);
-      });
-    }
-
-    // ── Helpers ─────────────────────────────────────────────────
     function formatDateRange(start, end) {
-      if (!start && !end) return '—';
+      if (!start && !end) return '';
       const opts = { year: 'numeric', month: 'short', day: 'numeric' };
       const s = start ? new Date(start).toLocaleDateString('en-US', opts) : '';
       const e = end ? new Date(end).toLocaleDateString('en-US', opts) : '';
@@ -556,31 +493,227 @@
       return s || e;
     }
 
-    function statusBadgeClass(status) {
-      return { 'not_started': 'success', 'started': 'leader', 'finished': 'member', 'cancelled': 'danger' }[status] || 'member';
-    }
-
+    /**
+     * Get initials from full name (same as original logic)
+     */
     function getInitials(name = '') {
-      const p = name.split(' ');
+      const p = name.trim().split(' ');
       return (p[0]?.[0] || '?') + (p[1]?.[0] || '');
     }
 
+    /**
+     * Generate HTML star rating string (★ / ☆) based on numeric rating
+     */
     function starsHtml(rating = 0) {
       const r = Math.round(rating);
       return Array.from({ length: 5 }, (_, i) => i < r ? '★' : '☆').join('');
     }
 
-    function show(id) { document.getElementById(id).style.display = ''; }
-    function hide(id) { document.getElementById(id).style.display = 'none'; }
+    // ── View Organizer Reviews (same behavior as original) ─────────────────
+    let reviewsLoaded = false;
 
+    window.viewOrganizerReviews = function () {
+      const section = document.getElementById('reviewsSection');
+      const btn = document.getElementById('viewReviewsBtn');
+
+      if (!section) return;
+
+      // Toggle visibility
+      if (section.style.display !== 'none') {
+        section.style.display = 'none';
+        btn.innerHTML = '💬 View Organizer Reviews';
+        return;
+      }
+
+      // Show section and load reviews if not yet loaded
+      section.style.display = '';
+      btn.innerHTML = '💬 Hide Organizer Reviews';
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (!reviewsLoaded) {
+        loadOrganizerReviews();
+      }
+    };
+
+    async function loadOrganizerReviews() {
+      try {
+        const res = await fetch(`${API_EVENTS}/${EVENT_ID}/organizer/reviews`);
+        if (!res.ok) throw new Error('Failed to fetch reviews');
+        const reviews = await res.json();
+
+        const loadingDiv = document.getElementById('reviewsLoading');
+        const emptyDiv = document.getElementById('reviewsEmpty');
+        const listContainer = document.getElementById('reviewsList');
+
+        if (loadingDiv) loadingDiv.style.display = 'none';
+        reviewsLoaded = true;
+
+        if (!reviews || reviews.length === 0) {
+          if (emptyDiv) emptyDiv.style.display = '';
+          return;
+        }
+
+        if (emptyDiv) emptyDiv.style.display = 'none';
+        renderReviews(reviews);
+      } catch (err) {
+        const loadingDiv = document.getElementById('reviewsLoading');
+        if (loadingDiv) loadingDiv.style.display = 'none';
+        toast('Failed to load organizer reviews.', 'error');
+      }
+    }
+
+    function renderReviews(reviews) {
+      const container = document.getElementById('reviewsList');
+      if (!container) return;
+      container.innerHTML = '';
+      reviews.forEach((r, i) => {
+        const card = document.createElement('div');
+        card.className = 'review-card';
+        card.style.animationDelay = `${i * 0.06}s`;
+        // Matches original fields: title, rating, detailedText, authorFullName (or authorName fallback)
+        const author = r.authorFullName || r.authorName || 'Anonymous';
+        const reviewText = r.detailedText || r.comment || '';
+        card.innerHTML = `
+          <div class="review-header">
+            <span class="review-title">${escapeHtml(r.title || 'Untitled Review')}</span>
+            <div class="star-rating">${starsHtml(r.rating)}</div>
+          </div>
+          ${reviewText ? `<p class="review-body">${escapeHtml(reviewText)}</p>` : ''}
+          <p class="review-author">by ${escapeHtml(author)}</p>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Simple escape to avoid XSS (since we inject dynamic review content)
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>]/g, function (m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        return m;
+      }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function (c) {
+        return c;
+      });
+    }
+
+    // ── Toast helper (identical to original) ───────────────────────────────
     function toast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
       const t = document.createElement('div');
       t.className = `toast ${type}`;
       t.textContent = msg;
-      document.getElementById('toastContainer').appendChild(t);
+      container.appendChild(t);
       setTimeout(() => t.remove(), 3200);
     }
+
+    // Helper utilities (compat with original)
+    function show(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = '';
+    }
+    function hide(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    }
   </script>
+
+  <!-- Additional fallback style for review cards (ensures consistency with original) -->
+  <style>
+    .review-card {
+      background: var(--surface-2);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .review-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .review-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .review-body {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin: 0.5rem 0;
+    }
+
+    .review-author {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-align: right;
+      margin-top: 0.5rem;
+      opacity: 0.8;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .toast {
+      background: var(--surface);
+      border-left: 4px solid var(--green);
+      color: var(--text);
+      padding: 0.75rem 1.25rem;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+      font-size: 0.85rem;
+      font-weight: 500;
+      animation: fadeUp 0.2s ease;
+    }
+
+    .toast.error {
+      border-left-color: var(--red);
+    }
+  </style>
 </body>
 
 </html>

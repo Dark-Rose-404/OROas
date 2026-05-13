@@ -152,7 +152,6 @@
             color: var(--text-muted);
             line-height: 1.5;
             display: -webkit-box;
-
             -webkit-box-orient: vertical;
             overflow: hidden;
         }
@@ -233,26 +232,24 @@
         <div class="topbar-nav">
             <a href="/MainPage" class="active">Events</a>
             <a href="/RegisteredEventsPage">My Events</a>
-            <a href="/tasks">My Tasks</a>
             <a href="/GroupPage">Groups</a>
             <a href="/ProfilePage">Profile</a>
             <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
         </div>
     </nav>
 
-    <!-- ── Page ───────────────────────────────────────────────── -->
+    <!-- ── Page Content ───────────────────────────────────────── -->
     <main class="page-wrapper">
-
         <div class="page-header">
             <div>
-                <h1 class="page-title">Browse <span>Events</span></h1>
-                <p class="page-subtitle">Discover upcoming orienteering events and find your next challenge</p>
+                <h1 class="page-title">Discover <span>Events</span></h1>
+                <p class="page-subtitle">Browse upcoming orienteering events and register to compete.</p>
             </div>
         </div>
 
-        <!-- ── Filters ──────────────────────────────────────────── -->
+        <!-- Filter bar -->
         <div class="filter-bar">
-            <input type="text" id="searchInput" class="search-input" placeholder="Search by name…"
+            <input type="text" id="searchInput" class="search-input" placeholder="Search events…"
                 oninput="applyFilters()" />
             <input type="date" id="dateSelect" class="search-input" onchange="applyFilters()" />
         </div>
@@ -289,7 +286,8 @@
     <script>
         // ── Config ──────────────────────────────────────────────────
         const API_EVENTS = '/api/events';
-        const ME_ID = 1; // In a real app comes from session/JWT
+
+        const ME_ID = 1;
 
         let allEvents = [];
         let recommendedIds = new Set();
@@ -297,11 +295,10 @@
         // ── Init ────────────────────────────────────────────────────
         document.addEventListener('DOMContentLoaded', () => {
             showEvents();
-            
+
             const msg = sessionStorage.getItem('toastMessage');
             const msgType = sessionStorage.getItem('toastType') || 'success';
             if (msg) {
-                // slight delay to ensure container is ready and not immediately covered by rendering
                 setTimeout(() => toast(msg, msgType), 100);
                 sessionStorage.removeItem('toastMessage');
                 sessionStorage.removeItem('toastType');
@@ -309,13 +306,12 @@
         });
 
         /**
-         * showEvents() — Entry point per sequence diagram.
-         * Calls EventController.getAllEvents() and EventController.getRecommendedEvents(),
-         * then renders the events browsing page.
+         * Sequence: User → MainPage: showEvents()
+         *           → EventController: getAllEvents()
+         *           → MainPage: display events
          */
         async function showEvents() {
             try {
-                // 1. Fetch all events and recommendations from EventController (parallel)
                 const [eventsRes, recRes] = await Promise.all([
                     fetch(API_EVENTS),
                     fetch(API_EVENTS + '/recommendations')
@@ -325,11 +321,9 @@
                 if (!eventsRes.ok) throw new Error(eventsData.error || 'Failed to load events');
                 allEvents = eventsData;
 
-                // 2. Process server-generated recommendations
                 const recData = await recRes.json();
                 recommendedIds = new Set(recData.map(e => e.id));
 
-                // 3. Render
                 applyFilters();
             } catch (e) {
                 toast(e.message, 'error');
@@ -344,20 +338,13 @@
             const selectedDate = document.getElementById('dateSelect').value;
 
             const filtered = allEvents.filter(e => {
-                // Search filter
                 if (query) {
                     const haystack = `${e.name || ''}`.toLowerCase();
                     if (!haystack.includes(query)) return false;
                 }
-
-
-                // Date filter
                 if (selectedDate) {
-                    if (!e.startDate || !e.startDate.startsWith(selectedDate)) {
-                        return false;
-                    }
+                    if (!e.startDate || !e.startDate.startsWith(selectedDate)) return false;
                 }
-
                 return true;
             });
 
@@ -386,7 +373,6 @@
             const isDefaultFilter = document.getElementById('searchInput').value.trim() === ''
                 && document.getElementById('dateSelect').value === '';
 
-            // Show recommended section
             if (recommended.length && isDefaultFilter) {
                 show('recommendedSection');
                 recommended.forEach((e, i) => recGrid.appendChild(createEventCard(e, i, true)));
@@ -394,7 +380,6 @@
                 hide('recommendedSection');
             }
 
-            // Show all events
             const allToRender = (recommended.length && isDefaultFilter) ? others : events;
 
             if (allToRender.length) {
@@ -429,28 +414,26 @@
             const dateRange = formatDateRange(event.startDate, event.endDate);
 
             card.innerHTML = `
-      <div class="event-card-thumb">
-        ${thumbContent}
-        <span class="status-pill status-${event.status}">${statusLabel}</span>
-        ${isRecommended ? '<span class="recommend-tag">⭐ Recommended</span>' : ''}
-      </div>
-      <div class="event-card-body">
-        <div class="event-card-name">${event.name || 'Untitled Event'}</div>
-        ${event.description
-                    ? `<p class="event-card-desc">${event.description}</p>`
+                <div class="event-card-thumb">
+                    ${thumbContent}
+                    <span class="status-pill status-${event.status}">${statusLabel}</span>
+                    ${isRecommended ? '<span class="recommend-tag">⭐ Recommended</span>' : ''}
+                </div>
+                <div class="event-card-body">
+                    <div class="event-card-name">${event.name || 'Untitled Event'}</div>
+                    ${event.description ? `<p class="event-card-desc">${event.description}</p>` : ''}
+                    <div class="event-card-meta">
+                        ${dateRange ? `<span>📅 <strong>${dateRange}</strong></span>` : ''}
+                        ${event.startAddress ? `<span>📍 ${event.startAddress}</span>` : ''}
+                    </div>
+                </div>
+                <div class="event-card-footer">
+                    ${event.status === 'not_started'
+                    ? `<button class="btn btn-primary btn-sm" onclick="showRegistrationPage(event, ${event.id})">Register</button>`
                     : ''}
-        <div class="event-card-meta">
-          ${dateRange ? `<span>📅 <strong>${dateRange}</strong></span>` : ''}
-          ${event.startAddress ? `<span>📍 ${event.startAddress}</span>` : ''}
-        </div>
-      </div>
-      <div class="event-card-footer">
-        ${event.status === 'not_started' 
-            ? `<button class="btn btn-primary btn-sm" onclick="registerEvent(event, ${event.id})">Register</button>` 
-            : ''}
-        <button class="btn btn-ghost btn-sm" onclick="viewEvent(${event.id})">View Details →</button>
-      </div>
-    `;
+                    <button class="btn btn-ghost btn-sm" onclick="viewEvent(${event.id})">View Details →</button>
+                </div>
+            `;
 
             // Click entire card to view (except footer buttons)
             card.addEventListener('click', (e) => {
@@ -462,14 +445,20 @@
         }
 
         /**
-         * viewEvent() — Per sequence diagram.
-         * Navigates to EventInfoPage to show full event information.
+         * Sequence: User → MainPage: viewEvent()
+         *           → EventController: showEvent()
+         *           → EventInfoPage: open()
          */
         function viewEvent(eventId) {
             window.location.href = `/EventInfoPage?eventId=${eventId}`;
         }
 
-        function registerEvent(e, eventId) {
+        /**
+         * Sequence: :Participant → :MainPage: showRegistrationPage()
+         *           → :EventController: showRegistration()
+         *           (EventController fetches event data, then opens RegisterToEventPage)
+         */
+        function showRegistrationPage(e, eventId) {
             e.stopPropagation();
             window.location.href = `/RegisterToEventPage?eventId=${eventId}`;
         }

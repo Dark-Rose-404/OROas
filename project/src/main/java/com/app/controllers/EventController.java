@@ -6,6 +6,7 @@ import com.app.services.EventService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,21 +26,105 @@ public class EventController {
     // VIEW ROUTES
     // ============================================================
 
+    // ----------------------------------------------------------------
+    // USE CASE: Peržiūrėti renginį (View Event)
+    // GET /EventInfoPage?eventId={id}
+    //
+    // Sequence: User → MainPage: viewEvent()
+    //           → EventController: showEvent()
+    //           → EventService: getEventById()
+    //           → EventInfoPage: open()
+    // ----------------------------------------------------------------
     @GetMapping("/EventInfoPage")
-    public String openEventInfoPage(HttpSession session) {
+    public String showEvent(@RequestParam Long eventId, Model model, HttpSession session) {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
+
+        try {
+            EventDTO event = eventService.getEventById(eventId);
+            model.addAttribute("event", event);
+        } catch (RuntimeException e) {
+            model.addAttribute("event", null);
+            model.addAttribute("eventError", e.getMessage());
+        }
+
         return "EventInfoPage";
     }
 
+    // ----------------------------------------------------------------
+    // USE CASE: Registruotis į renginį (Register to Event) — open page
+    // GET /RegisterToEventPage?eventId={id}
+    //
+    // Sequence: :Participant → :MainPage: showRegistrationPage()
+    //           → :EventController: showRegistration()
+    //           → :Event: getEventData()
+    //           → :EventController: eventData
+    //           → :RegisterToEventPage: open()
+    // ----------------------------------------------------------------
     @GetMapping("/RegisterToEventPage")
-    public String openRegisterToEventPage(HttpSession session) {
+    public String showRegistration(@RequestParam Long eventId, Model model, HttpSession session) {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
+
+        // :EventController → :Event: getEventData()
+        // :Event → :EventController: eventData
+        try {
+            EventDTO event = eventService.getEventById(eventId);
+            model.addAttribute("event", event);
+        } catch (RuntimeException e) {
+            model.addAttribute("event", null);
+            model.addAttribute("eventError", e.getMessage());
+        }
+
+        // :EventController → :RegisterToEventPage: open()
         return "RegisterToEventPage";
     }
 
-    @GetMapping("/RegisteredEventsPage") 
-    public String openRegisteredEventsPage(HttpSession session) {
+    // ----------------------------------------------------------------
+    // USE CASE: Atšaukti registraciją (Cancel Registration) — close page
+    // GET /RegisterToEventPage/close
+    //
+    // Sequence: :Participant → :RegisterToEventPage: cancelRegistration()
+    //           → :EventController: closeRegistration()
+    //           → :MainPage: open()
+    // ----------------------------------------------------------------
+    @GetMapping("/RegisterToEventPage/close")
+    public String closeRegistration(HttpSession session) {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
+
+        // :EventController → :MainPage: open()
+        return "redirect:/MainPage";
+    }
+
+    // ----------------------------------------------------------------
+    // USE CASE: Peržiūrėti užregistruotus renginius (View Registered Events)
+    // GET /RegisteredEventsPage
+    //
+    // Sequence: :Participant → :MainPage: show RegisteredEventsPage
+    //           → :MainPage → :EventController: showRegisteredEvents()
+    //           → :EventController → :Event: getRegisteredEvents
+    //           → :Event → :EventController: registeredEvents
+    //           → :EventController → :RegisteredEventsPage: registeredEvents
+    // ----------------------------------------------------------------
+    @GetMapping("/RegisteredEventsPage")
+    public String showRegisteredEvents(HttpSession session, Model model) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+
+        Long userId = (Long) session.getAttribute("userId");
+        String userRole = (String) session.getAttribute("userRole");
+
+        List<EventDTO> registeredEvents = List.of();
+
+        if (userId != null && "participant".equalsIgnoreCase(userRole)) {
+            // :EventController → :Event: getRegisteredEvents
+            // :Event → :EventController: registeredEvents
+            try {
+                registeredEvents = eventService.getRegisteredEvents(userId);
+            } catch (RuntimeException e) {
+                model.addAttribute("loadError", e.getMessage());
+            }
+        }
+
+        // :EventController → :RegisteredEventsPage: registeredEvents
+        model.addAttribute("registeredEvents", registeredEvents);
         return "RegisteredEventsPage";
     }
 
@@ -48,23 +133,27 @@ public class EventController {
     // ============================================================
 
     // ----------------------------------------------------------------
-    // USE CASE: Peržiūrėti renginius  (Browse Events)
+    // USE CASE: Peržiūrėti renginius (Browse Events)
     // GET /api/events
-    // Returns all events with organizer info for MainPage
-    // Filters out events the participant is already registered for
+    //
+    // Sequence: User → MainPage: showEvents()
+    //           → EventController: getAllEvents()
+    //           → EventService: getAllEvents()
+    //           → EventController: events
+    //           → MainPage: display events
     // ----------------------------------------------------------------
     @GetMapping("/api/events")
     @ResponseBody
     public ResponseEntity<List<EventDTO>> getAllEvents(HttpSession session) {
         List<EventDTO> events = eventService.getAllEvents();
-        
+
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
-        
+
         if (userId != null && "participant".equalsIgnoreCase(userRole)) {
             events = eventService.filterOutRegisteredEvents(events, userId);
         }
-        
+
         return ResponseEntity.ok(events);
     }
 
@@ -83,14 +172,14 @@ public class EventController {
     @ResponseBody
     public ResponseEntity<List<EventDTO>> getRecommendedEvents(HttpSession session) {
         List<EventDTO> events = eventService.getRecommendedEvents();
-        
+
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
-        
+
         if (userId != null && "participant".equalsIgnoreCase(userRole)) {
             events = eventService.filterOutRegisteredEvents(events, userId);
         }
-        
+
         return ResponseEntity.ok(events);
     }
 
@@ -109,25 +198,4 @@ public class EventController {
         }
     }
 
-    @GetMapping("/api/events/registered")
-    @ResponseBody
-    public ResponseEntity<?> getRegisteredEvents(HttpSession session) {
-        Long userId = (Long) session.getAttribute("userId");
-        String userRole = (String) session.getAttribute("userRole");
-
-        if (userId == null) {
-            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
-        }
-
-        if (userRole == null || !userRole.equalsIgnoreCase("participant")) {
-            return ResponseEntity.status(403).body(Map.of("error", "Only participants have registered events"));
-        }
-
-        try {
-            List<EventDTO> events = eventService.getRegisteredEvents(userId);
-            return ResponseEntity.ok(events);
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
-    }
 }

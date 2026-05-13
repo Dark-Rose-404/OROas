@@ -44,6 +44,9 @@ public class UserController {
     @Autowired
     private AdministratorRepository administratorRepository;
 
+    @Autowired
+    private RegistrationRepository registrationRepository;
+
     // ============================================================
     // NAVIGATION & MAIN
     // ============================================================
@@ -60,8 +63,7 @@ public class UserController {
         String userRole = (String) session.getAttribute("userRole");
 
         if (userName == null || userId == null) return "redirect:/LoginPage";
-        
-        // Ensure role-specific record exists (Lazy Initialization)
+
         ensureRoleRecordExists(userId, userRole);
 
         model.addAttribute("userName", userName);
@@ -141,29 +143,22 @@ public class UserController {
 
     @GetMapping("/LoginPage")
     public String openLoginPage() {
-        // 3. UserController - open() - LoginPage
         return "LoginPage";
     }
 
-    // 5. LoginPage - validateUser() - UserController
     @PostMapping("/LoginPage")
-    public String validateUser(@RequestParam String email, @RequestParam String password, 
+    public String validateUser(@RequestParam String email, @RequestParam String password,
                                HttpSession session, RedirectAttributes redirectAttributes) {
-        // 6. UserController - checkUserInfo() - User(entity)
         User user = checkUserInfo(email, password);
-        
+
         if (user != null) {
-            // Store comprehensive user info in session for future use
             session.setAttribute("userId", user.getId());
             session.setAttribute("userName", user.getFirstName());
             session.setAttribute("userLastName", user.getLastName());
             session.setAttribute("userRole", user.getUserType().toString());
             session.setAttribute("userEmail", user.getEmail());
-            
-            // 8. UserController - open() - MainPage
             return "redirect:/MainPage";
         } else {
-            // 9. UserController - reply display error message - LoginPage
             redirectAttributes.addFlashAttribute("errorMessage", "Invalid email or password");
             return "redirect:/LoginPage";
         }
@@ -179,11 +174,9 @@ public class UserController {
     // LOGOUT FLOW
     // ============================================================
 
-    // 2. MainPage - logoutRequest() - UserController
     @GetMapping("/logout")
     public String logout(HttpSession session) {
         session.invalidate();
-        // 3. UserController - open() - LoginPage
         return "redirect:/LoginPage";
     }
 
@@ -191,42 +184,32 @@ public class UserController {
     // REGISTRATION FLOW
     // ============================================================
 
-    // 2. Login - requestRegisterPage() - UserController
     @GetMapping("/RegisterPage")
     public String requestRegisterPage(Model model) {
-        // 3. UserController - open() - RegisterPage
         model.addAttribute("user", new User());
-        return "RegisterPage"; 
+        return "RegisterPage";
     }
 
-    // 5. RegisterPage - checkValidation - UserController
     @PostMapping("/RegisterPage")
     @Transactional
     public String checkValidation(@ModelAttribute User user, RedirectAttributes redirectAttributes) {
-        // 6. UserController - validate() - UserController
         String error = validate(user);
-        
+
         if (error == null) {
-            // 7. UserController - addUser() - User(entity)
             User savedUser = addUser(user);
-            
-            // 9. UserController - checkSelectedRole() - UserController
+
             if (savedUser.getUserType() == User.UserType.organizer) {
-                // 10. UserController - saveOrganizersRequest() - Application(entity)
                 saveRoleApplication(savedUser);
             }
-            
-            // 12. UserController - open() - LoginPage
+
             redirectAttributes.addFlashAttribute("successMessage", "Registration successful!");
             return "redirect:/LoginPage";
         } else {
-            // 13. UserController - reply show error message - RegisterPage
             redirectAttributes.addFlashAttribute("errorMessage", error);
             return "redirect:/RegisterPage";
         }
     }
 
-    // 6. UserController - validate() - UserController
     private String validate(User user) {
         if (user.getEmail() == null || user.getEmail().isEmpty()) return "Email is required";
         if (user.getPassword() == null || user.getPassword().length() < 6) return "Password must be at least 6 characters";
@@ -234,7 +217,6 @@ public class UserController {
         return null;
     }
 
-    // 7. UserController - addUser() - User(entity)
     private User addUser(User user) {
         String hashedPassword = BCrypt.hashpw(user.getPassword(), BCrypt.gensalt());
         user.setPassword(hashedPassword);
@@ -268,22 +250,37 @@ public class UserController {
         }
 
         return userRepository.save(userToSave);
-        // 8. User(entity) - reply success - UserController (Implicitly done by save)
     }
 
-    // 10. UserController - saveRoleApplication() - Application(entity)
     private void saveRoleApplication(User user) {
         Application app = new Application(user);
         applicationRepository.save(app);
-        // 11. Application(entity) - reply success - UserController (Implicitly done by save)
     }
 
     // ============================================================
     // EVENT REGISTRATION
     // ============================================================
+
+    // ----------------------------------------------------------------
+    // USE CASE: Registruotis į renginį (Register to Event) — confirm
+    // POST /api/user/events/{eventId}/register
+    //
+    // Sequence: :Participant → :RegisterToEventPage: confirmRegistration()
+    //           → :RegisterToEventPage → :UserController: checkOccupancy()
+    //           → :UserController → :Participant: checkUserOccupancy()
+    //           → :Participant → :UserController: occupancy
+    //           alt [participant is free on that day]
+    //             → :UserController → :Participant: participatesInEvent()
+    //             → :Participant → :UserController: participation
+    //             → :UserController → :MainPage: open()
+    //             → :MainPage → :Participant: showSuccessMessage()
+    //           alt [participant is not free on that day]
+    //             → :UserController → :MainPage: open()
+    //             → :MainPage → :Participant: showFailureMessage()
+    // ----------------------------------------------------------------
     @PostMapping("/api/user/events/{eventId}/register")
     @ResponseBody
-    public ResponseEntity<?> registerToEvent(@PathVariable Long eventId, HttpSession session) {
+    public ResponseEntity<?> checkOccupancy(@PathVariable Long eventId, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
 
@@ -295,20 +292,68 @@ public class UserController {
             return ResponseEntity.status(403).body(Map.of("error", "Only participants can register for events."));
         }
 
-        try {
-            eventService.registerToEvent(userId, eventId);
+        // :UserController → :Participant: checkUserOccupancy()
+        // :Participant → :UserController: occupancy
+        boolean isFree = checkUserOccupancy(userId, eventId);
+
+        if (isFree) {
+            // alt [participant is free on that day]
+
+            // :UserController → :Participant: participatesInEvent()
+            // :Participant → :UserController: participation
+            participatesInEvent(userId, eventId);
+
+            // :UserController → :MainPage: open()
+            // :MainPage → :Participant: showSuccessMessage()
             return ResponseEntity.ok(Map.of("success", true, "message", "Registration successful!"));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } else {
+            // alt [participant is not free on that day]
+
+            // :UserController → :MainPage: open()
+            // :MainPage → :Participant: showFailureMessage()
+            return ResponseEntity.badRequest().body(Map.of("error", "Registration failed: you are already busy on that day."));
         }
     }
 
+    // :UserController → :Participant: checkUserOccupancy()
+    // Checks whether the participant is free on the event's start date.
+    private boolean checkUserOccupancy(Long participantId, Long eventId) {
+        return eventService.isParticipantFree(participantId, eventId);
+    }
+
+    // :UserController → :Participant: participatesInEvent()
+    // Saves the registration — the participant now participates in the event.
+    private void participatesInEvent(Long participantId, Long eventId) {
+        eventService.registerToEvent(participantId, eventId);
+    }
+
     // ============================================================
-    // CANCEL REGISTRATION
+    // CANCEL PARTICIPATION
     // ============================================================
+
+    // ----------------------------------------------------------------
+    // USE CASE: Atšaukti dalyvavimą renginyje (Cancel Participation)
+    // DELETE /api/user/events/{eventId}/cancel
+    //
+    // Sequence: :Participant → :RegisteredEventsPage: cancelParticipation()
+    //           → :RegisteredEventsPage → :Participant: Show ConfirmScreen
+    //           alt [Wants to confirm]
+    //             → :Participant → :RegisteredEventsPage: confirmCancellation()
+    //             → :RegisteredEventsPage → :UserController: removeParticipant()
+    //             → :UserController → :Participant: remove()
+    //             → :Participant → :UserController: removed
+    //             → :UserController → :Registration: remove()
+    //             → :Registration → :UserController: removed
+    //             → :UserController → :RegisteredEventsPage: participantDeleted
+    //             → :RegisteredEventsPage → :Participant: hideConfirmScreen
+    //           alt [Wants to cancel]
+    //             → :Participant → :RegisteredEventsPage: cancelCancellation()
+    //             → :RegisteredEventsPage → :Participant: hideConfirmScreen
+    // ----------------------------------------------------------------
     @DeleteMapping("/api/user/events/{eventId}/cancel")
     @ResponseBody
-    public ResponseEntity<?> cancelRegistration(@PathVariable Long eventId, HttpSession session) {
+    @Transactional
+    public ResponseEntity<?> removeParticipant(@PathVariable Long eventId, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
 
@@ -317,12 +362,21 @@ public class UserController {
         }
 
         if (userRole == null || !userRole.equalsIgnoreCase("participant")) {
-            return ResponseEntity.status(403).body(Map.of("error", "Only participants can cancel registration."));
+            return ResponseEntity.status(403).body(Map.of("error", "Only participants can cancel participation."));
         }
 
         try {
-            eventService.cancelRegistration(userId, eventId);
-            return ResponseEntity.ok(Map.of("success", true, "message", "Registration cancelled successfully!"));
+            // :UserController → :Participant: remove()
+            // :Participant → :UserController: removed
+            Participant participant = participantRepository.findById(userId)
+                    .orElseThrow(() -> new RuntimeException("Participant not found"));
+
+            // :UserController → :Registration: remove()
+            // :Registration → :UserController: removed
+            eventService.cancelRegistration(participant.getId(), eventId);
+
+            // :UserController → :RegisteredEventsPage: participantDeleted
+            return ResponseEntity.ok(Map.of("participantDeleted", true, "message", "Participation cancelled successfully!"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

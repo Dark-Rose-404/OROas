@@ -129,6 +129,11 @@
             }
         }
 
+        /**
+         * alt [Wants to confirm registration]
+         * :Participant → :RegisterToEventPage: confirmRegistration()
+         * :RegisterToEventPage → :UserController: checkOccupancy()
+         */
         async function confirmRegistration() {
             const btn = document.getElementById('confirmBtn');
             btn.disabled = true;
@@ -155,8 +160,14 @@
             }
         }
 
+        /**
+         * alt [Wants to cancel registration]
+         * :Participant → :RegisterToEventPage: cancelRegistration()
+         * :RegisterToEventPage → :EventController: closeRegistration()
+         * :EventController → :MainPage: open()
+         */
         function cancelRegistration() {
-            window.location.href = '/MainPage';
+            window.location.href = '/RegisterToEventPage/close';
         }
 
         function formatDateRange(start, end) {
