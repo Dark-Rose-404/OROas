@@ -2,12 +2,15 @@ package com.app.controllers;
 
 import com.app.dto.EventDTO;
 import com.app.dto.ReviewDTO;
+import com.app.dto.ScheduleRequest;
+import com.app.dto.ScheduleResponse;
 import com.app.services.EventService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import jakarta.servlet.http.HttpSession;
@@ -15,7 +18,8 @@ import jakarta.servlet.http.HttpSession;
 @Controller
 public class EventController {
 
-    @Autowired private EventService eventService;
+    @Autowired
+    private EventService eventService;
 
     private boolean isAuthenticated(HttpSession session) {
         return session.getAttribute("userId") != null;
@@ -27,20 +31,40 @@ public class EventController {
 
     @GetMapping("/EventInfoPage")
     public String openEventInfoPage(HttpSession session) {
-        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
         return "EventInfoPage";
     }
 
     @GetMapping("/RegisterToEventPage")
     public String openRegisterToEventPage(HttpSession session) {
-        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
         return "RegisterToEventPage";
     }
 
-    @GetMapping("/RegisteredEventsPage") 
+    @GetMapping("/RegisteredEventsPage")
     public String openRegisteredEventsPage(HttpSession session) {
-        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
         return "RegisteredEventsPage";
+    }
+
+    // Step 1: Organizer - openScheduleGenerationPage() - EventCreatePage
+    @GetMapping("/EventCreatePage")
+    public String openEventCreatePage(HttpSession session) {
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
+        return "EventCreatePage";
+    }
+
+    // Step 2-3: EventCreatePage - openScheduleGeneration() -> EventController ->
+    // open() -> GenerateEventSchedulePage
+    @GetMapping("/GenerateEventSchedulePage")
+    public String openGenerateEventSchedulePage(HttpSession session) {
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
+        return "GenerateEventSchedulePage";
     }
 
     // ============================================================
@@ -48,7 +72,7 @@ public class EventController {
     // ============================================================
 
     // ----------------------------------------------------------------
-    // USE CASE: Peržiūrėti renginius  (Browse Events)
+    // USE CASE: Peržiūrėti renginius (Browse Events)
     // GET /api/events
     // Returns all events with organizer info for MainPage
     // Filters out events the participant is already registered for
@@ -57,14 +81,14 @@ public class EventController {
     @ResponseBody
     public ResponseEntity<List<EventDTO>> getAllEvents(HttpSession session) {
         List<EventDTO> events = eventService.getAllEvents();
-        
+
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
-        
+
         if (userId != null && "participant".equalsIgnoreCase(userRole)) {
             events = eventService.filterOutRegisteredEvents(events, userId);
         }
-        
+
         return ResponseEntity.ok(events);
     }
 
@@ -83,14 +107,14 @@ public class EventController {
     @ResponseBody
     public ResponseEntity<List<EventDTO>> getRecommendedEvents(HttpSession session) {
         List<EventDTO> events = eventService.getRecommendedEvents();
-        
+
         Long userId = (Long) session.getAttribute("userId");
         String userRole = (String) session.getAttribute("userRole");
-        
+
         if (userId != null && "participant".equalsIgnoreCase(userRole)) {
             events = eventService.filterOutRegisteredEvents(events, userId);
         }
-        
+
         return ResponseEntity.ok(events);
     }
 
@@ -130,4 +154,29 @@ public class EventController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
+
+    // ----------------------------------------------------------------
+    // SCHEDULE GENERATION
+    // ----------------------------------------------------------------
+    // Organizer - submitTimeInfo() - GenerateEventSchedulePage
+    @PostMapping("/api/events/generate-schedule")
+    @ResponseBody
+    public ResponseEntity<ScheduleResponse> generateSchedule(@RequestBody ScheduleRequest request) {
+        // EventController - reply show best found schedule - GenerateEventsSchedulePage
+        return ResponseEntity.ok(eventService.generateSchedule(request));
+    }
+
+    // Organizer - submitChanges() -> GenerateEventsSchedulePage -> updateSchedule()
+    // -> EventController
+    @PostMapping("/api/events/update-schedule-view")
+    @ResponseBody
+    public ResponseEntity<ScheduleResponse> updateScheduleView(@RequestBody ScheduleRequest request) {
+        if (request.getDuration() == null && request.getStartDate() != null && request.getEndDate() != null) {
+            request.setDuration((int) ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1);
+        }
+        // EventController - reply show updated schedule - GenerateEventsSchedulePage
+        return ResponseEntity.ok(eventService.generateSchedule(request));
+    }
+    // ----------------------------------------------------------------
+
 }
