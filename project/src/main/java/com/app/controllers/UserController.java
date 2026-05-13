@@ -39,7 +39,7 @@ public class UserController {
     private OrganizerRepository organizerRepository;
 
     @Autowired
-    private SupervisorRepository supervisorRepository;
+    private OverseerRepository supervisorRepository;
 
     @Autowired
     private AdministratorRepository administratorRepository;
@@ -60,11 +60,11 @@ public class UserController {
         String userRole = (String) session.getAttribute("userRole");
 
         if (userName == null || userId == null) return "redirect:/LoginPage";
-        
-        // Ensure role-specific record exists (Lazy Initialization)
-        ensureRoleRecordExists(userId, userRole);
+
+        ensureRoleRecordExists(userId, userRole); //
 
         model.addAttribute("userName", userName);
+        model.addAttribute("userRole", userRole);
         return "MainPage";
     }
 

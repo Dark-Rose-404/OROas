@@ -306,10 +306,10 @@ INSERT INTO registrations (participant_id, event_id, group_id) VALUES
                (5, 4, NULL);
 
 INSERT INTO tasks (id, number, description, category, difficulty, points, address, coordinate_x, coordinate_y, sequence_number, creator_id, supervisor_id) VALUES
-(1, 1, 'Find the first checkpoint and solve a logic puzzle', 'logical', 1.5, 10, 'Vilnius Old Town', '54.6872', '25.2797', 1, 6, NULL),
-(2, 2, 'Answer geography question at landmark', 'geography', 2.0, 15, 'Gedimino pr.', '54.6892', '25.2798', 2, 6, NULL),
-(3, 3, 'Complete math challenge', 'mathematics', 3.0, 20, 'Vingis Park', '54.6820', '25.2215', 3, 6, NULL),
-(4, 4, 'Creative team photo task', 'creative', 1.0, 5, 'Cathedral Square', '54.6853', '25.2878', 4, 6, NULL),
+(1, 1, 'Find the first checkpoint and solve a logic puzzle', 'logical', 1.5, 10, 'Vilnius Old Town', '54.6872', '25.2797', 1, 6, 8),
+(2, 2, 'Answer geography question at landmark', 'geography', 2.0, 15, 'Gedimino pr.', '54.6892', '25.2798', 2, 6, 7),
+(3, 3, 'Complete math challenge', 'mathematics', 3.0, 20, 'Vingis Park', '54.6820', '25.2215', 3, 6, 7),
+(4, 4, 'Creative team photo task', 'creative', 1.0, 5, 'Cathedral Square', '54.6853', '25.2878', 4, 6, 7),
 (5, 5, 'Physical checkpoint activity', 'physical', 2.5, 25, 'Bernardine Garden', '54.6828', '25.2923', 5, 6, NULL);
 
 SET FOREIGN_KEY_CHECKS = 1;

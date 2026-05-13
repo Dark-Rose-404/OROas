@@ -229,10 +229,14 @@
 
     <!-- ── Top navigation ─────────────────────────────────────── -->
     <nav class="topbar">
-        <a class="topbar-brand" href="#">⬡ OrientApp</a>
+        <a class="topbar-brand" href="/MainPage">⬡ OrientApp</a>
         <div class="topbar-nav">
             <a href="/MainPage" class="active">Events</a>
-            <a href="/RegisteredEventsPage">My Events</a>
+
+            <a th:if="${userRole == 'supervisor'}" href="/SupervisedEventsPage">Supervising</a>
+
+            <a th:if="${userRole == 'participant'}" href="/RegisteredEventsPage">My Events</a>
+
             <a href="/tasks">My Tasks</a>
             <a href="/GroupPage">Groups</a>
             <a href="/ProfilePage">Profile</a>

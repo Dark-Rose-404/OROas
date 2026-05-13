@@ -3,6 +3,7 @@ package com.app.models;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -33,6 +34,23 @@ public class Group {
     @JsonIgnore
     @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Registration> registrations;
+
+    @ManyToMany
+    @JoinTable(
+            name = "group_task_completions",
+            joinColumns = @JoinColumn(name = "group_id"),
+            inverseJoinColumns = @JoinColumn(name = "task_completion_id")
+    )
+    private List<TaskCompletion> taskCompletions = new ArrayList<>();
+
+    public List<TaskCompletion> getTaskCompletions() {
+        return taskCompletions;
+    }
+
+    public void setTaskCompletions(List<TaskCompletion> taskCompletions) {
+        this.taskCompletions = taskCompletions;
+    }
+
 
     // Getters and setters
     public Long getId() { return id; }

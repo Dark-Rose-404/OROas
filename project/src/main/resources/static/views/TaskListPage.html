@@ -27,97 +27,66 @@
 <!-- ── Page wrapper ───────────────────────────────────────── -->
 <main class="page-wrapper">
 
-    <!-- Header -->
     <div class="page-header">
         <div>
             <h1 class="page-title">My <span>Tasks</span></h1>
-            <p class="page-subtitle">Manage all your assigned and created tasks</p>
+            <p class="page-subtitle"
+               th:text="${#strings.equalsIgnoreCase(userType, 'supervisor') ? 'Tasks assigned to you' : 'Tasks you have created'}"></p>
+
+            <a th:if="${!#strings.equalsIgnoreCase(userType, 'supervisor')}"
+               href="/tasks/create" class="btn btn-primary">+ Create Task</a>
         </div>
-
-        <a href="/tasks/create" class="btn btn-primary">＋ Create Task</a>
     </div>
 
-    <!-- Loading state (optional if you later load via JS) -->
-    <div id="loading" style="display:none;justify-content:center;padding:4rem;">
-        <div class="spinner"></div>
-    </div>
-
-    <!-- Empty state -->
     <div th:if="${#lists.isEmpty(tasks)}" class="empty-state">
         <div class="icon">📝</div>
         <h3>No tasks yet</h3>
-        <p>Create your first task to get started.</p>
+        <p th:text="${userType == 'supervisor' ? 'You have no assigned tasks at the moment.' : 'Create your first task to get started.'}"></p>
         <br />
-        <a href="/tasks/create" class="btn btn-primary">Create Task</a>
+        <a th:if="${userType != 'supervisor'}" href="/tasks/create" class="btn btn-primary">Create Task</a>
     </div>
 
-    <!-- Task grid -->
     <div class="card-grid" th:if="${!#lists.isEmpty(tasks)}">
 
         <div th:each="task : ${tasks}" class="group-card">
 
-            <!-- Header -->
             <div class="group-card-header">
                 <span class="group-number">Task #<span th:text="${task.number}"></span></span>
+                <span th:if="${userType == 'supervisor'}" class="status-pill status-not_started" style="margin-left: 10px; font-size: 0.6rem;">ASSIGNED</span>
             </div>
 
-            <!-- Main info -->
             <div class="group-meta" style="flex-direction:column; gap:0.4rem; align-items:flex-start;">
-
                 <div><strong>Description:</strong> <span th:text="${task.description}"></span></div>
                 <div><strong>Category:</strong> <span th:text="${task.category}"></span></div>
                 <div><strong>Difficulty:</strong> <span th:text="${task.difficulty}"></span></div>
                 <div><strong>Points:</strong> <span th:text="${task.points}"></span></div>
                 <div><strong>Address:</strong> <span th:text="${task.address}"></span></div>
-                <div><strong>Sequence:</strong> <span th:text="${task.sequenceNumber}"></span></div>
-                <div>
+
+                <div th:if="${userType != 'supervisor'}">
                     <strong>Supervisor:</strong>
-
-                    <span th:if="${task.supervisor == null}">
-                        Not assigned
-                    </span>
-
-                    <span th:if="${task.supervisor != null}">
-                        <span th:text="${task.supervisor.firstName}"></span>
-                        <span th:text="${task.supervisor.lastName}"></span>
-                    </span>
+                    <span th:text="${task.supervisor != null ? task.supervisor.firstName + ' ' + task.supervisor.lastName : 'Not assigned'}"></span>
                 </div>
             </div>
 
             <hr class="divider" />
 
-            <!-- Actions -->
             <div class="group-card-footer">
+                <a th:if="${userType == 'supervisor'}" href="#" class="btn btn-ghost btn-sm">👁️ View Details</a>
 
-                <!-- EDIT -->
-                <a th:href="@{'/tasks/edit/' + ${task.id}}"
-                   class="btn btn-ghost btn-sm">
-                    ✏️ Edit
-                </a>
+                <th:block th:if="${userType != 'supervisor'}">
+                    <a th:href="@{'/tasks/edit/' + ${task.id}}" class="btn btn-ghost btn-sm">✏️ Edit</a>
 
-                <a th:if="${assignedTaskIds != null and assignedTaskIds.contains(task.id)}"
-                   th:href="@{/tasks/{id}/assign(id=${task.id})}"
-                   class="btn btn-ghost btn-sm">
-                    👤 Assign
-                </a>
+                    <a th:if="${tasksWithEvent != null and tasksWithEvent.contains(task.id)}"
+                       th:href="@{/tasks/{id}/assign(id=${task.id})}"
+                       class="btn btn-ghost btn-sm">👤 Assign</a>
 
-                <!-- DELETE -->
-                <form th:action="@{'/tasks/delete/' + ${task.id}}"
-                      method="post"
-                      style="display:inline;"
-                      onsubmit="return confirmDelete(event, this);">
-
-                    <button type="submit" class="btn btn-danger btn-sm">
-                        🗑 Delete
-                    </button>
-
-                </form>
-
+                    <form th:action="@{'/tasks/delete/' + ${task.id}}" method="post" style="display:inline;">
+                        <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
+                    </form>
+                </th:block>
             </div>
-
         </div>
     </div>
-
 </main>
 
 <!-- ── Simple delete confirm ───────────────────────────────── -->

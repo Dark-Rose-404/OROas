@@ -16,6 +16,9 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("SELECT t FROM Task t WHERE t.creatorId = :creatorId")
     List<Task> getAll(@Param("creatorId") Long creatorId);
 
+    @Query("SELECT t FROM Task t WHERE t.supervisor.id = :supervisorId")
+    List<Task> getBySupervisor(@Param("supervisorId") Long supervisorId);
+
     default Task createTask(Task task) {
         return save(task);
     }
