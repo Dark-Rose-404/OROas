@@ -69,14 +69,19 @@
                 <div><strong>Difficulty:</strong> <span th:text="${task.difficulty}"></span></div>
                 <div><strong>Points:</strong> <span th:text="${task.points}"></span></div>
                 <div><strong>Address:</strong> <span th:text="${task.address}"></span></div>
-
-                <div>
-                    <strong>Coordinates:</strong>
-                    <span th:text="${task.coordinateX}"></span>,
-                    <span th:text="${task.coordinateY}"></span>
-                </div>
-
                 <div><strong>Sequence:</strong> <span th:text="${task.sequenceNumber}"></span></div>
+                <div>
+                    <strong>Supervisor:</strong>
+
+                    <span th:if="${task.supervisor == null}">
+                        Not assigned
+                    </span>
+
+                    <span th:if="${task.supervisor != null}">
+                        <span th:text="${task.supervisor.firstName}"></span>
+                        <span th:text="${task.supervisor.lastName}"></span>
+                    </span>
+                </div>
             </div>
 
             <hr class="divider" />
@@ -90,8 +95,8 @@
                     ✏️ Edit
                 </a>
 
-                <!-- ASSIGN -->
-                <a th:href="@{'/tasks/' + ${task.id} + '/assign'}"
+                <a th:if="${assignedTaskIds != null and assignedTaskIds.contains(task.id)}"
+                   th:href="@{/tasks/{id}/assign(id=${task.id})}"
                    class="btn btn-ghost btn-sm">
                     👤 Assign
                 </a>

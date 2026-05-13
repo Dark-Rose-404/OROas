@@ -37,32 +37,15 @@ public class Task implements Serializable {
     @Column(name = "creator_id")
     private Long creatorId;
 
-    @Column(name = "supervisor_id")
-    private Long supervisorId;
+    @ManyToOne
+    @JoinColumn(name = "supervisor_id")
+    private Supervisor supervisor;
 
     // ----------------------------
     // Constructors
     // ----------------------------
 
     public Task() {}
-
-    public Task(Long id, int number, String description, Category category,
-                double difficulty, double points, String address,
-                double coordinateX, double coordinateY,
-                int sequenceNumber, Long creatorId, Long supervisorId) {
-        this.id = id;
-        this.number = number;
-        this.description = description;
-        this.category = category;
-        this.difficulty = difficulty;
-        this.points = points;
-        this.address = address;
-        this.coordinateX = coordinateX;
-        this.coordinateY = coordinateY;
-        this.sequenceNumber = sequenceNumber;
-        this.creatorId = creatorId;
-        this.supervisorId = supervisorId;
-    }
 
     // ----------------------------
     // Getters and Setters
@@ -156,11 +139,11 @@ public class Task implements Serializable {
         this.creatorId = creatorId;
     }
 
-    public Long getSupervisorId() {
-        return supervisorId;
+    public Supervisor getSupervisor(){
+        return supervisor;
     }
 
-    public void assignOverseer(Long supervisorId) {
-        this.supervisorId = supervisorId;
+    public void assignOverseer(Supervisor supervisor) {
+        this.supervisor = supervisor;
     }
 }

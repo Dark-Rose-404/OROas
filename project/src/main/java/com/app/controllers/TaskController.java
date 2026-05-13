@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 
 @Controller
 public class TaskController {
@@ -28,9 +29,11 @@ public class TaskController {
         Long userId = (Long) session.getAttribute("userId");
 
         List<Task> tasks = taskRepository.getAll(userId);
+        Set<Long> tasksWithEvent = taskRepository.findTaskIdsAssignedToEvents();
 
         model.addAttribute("tasks", tasks);
         model.addAttribute("userName", session.getAttribute("userName"));
+        model.addAttribute("tasksWithEvent", tasksWithEvent);
 
         return "TaskListPage";
     }
@@ -120,7 +123,7 @@ public class TaskController {
                 .orElseThrow(() ->
                         new RuntimeException("Task not found"));
 
-        task.assignOverseer(supervisorId);
+        task.assignOverseer(supervisorRepository.get(supervisorId));
         taskRepository.update(task);
 
         return "redirect:/tasks";
