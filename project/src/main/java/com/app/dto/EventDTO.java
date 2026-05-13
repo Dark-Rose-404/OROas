@@ -2,24 +2,65 @@ package com.app.dto;
 
 import java.time.LocalDate;
 
+/**
+ * Data Transfer Object for events.
+ *
+ * The constructor that takes all fields is used by OverseerRepository
+ * in its JPQL "new com.app.dto.EventDTO(...)" projection query, so
+ * the parameter order here must exactly match that query.
+ */
 public class EventDTO {
 
-    private Long id;
-    private String name;
-    private String description;
+    private Long      id;
+    private String    name;
+    private String    description;
     private LocalDate startDate;
     private LocalDate endDate;
-    private String startAddress;
-    private String endAddress;
-    private String status;
-    private String thumbnail;
+    private String    startAddress;
+    private String    endAddress;
+    private String    status;
+    private String    thumbnail;
+    private Long      organizerId;
 
-    // Organizer info (flattened from the Organizer entity)
-    private Long organizerId;
-    private String organizerName;
-    private Double organizerRating;
+    // Fields used by EventService when building DTOs from Event entities
+    private String  organizerName;
+    private Double  organizerRating;
 
-    // Getters and setters
+    // ----------------------------------------------------------------
+    // No-arg constructor (required by Spring / Jackson deserialisation)
+    // ----------------------------------------------------------------
+    public EventDTO() {}
+
+    // ----------------------------------------------------------------
+    // All-args constructor — used by OverseerRepository JPQL projection.
+    // Parameter order must match the SELECT clause in that query exactly.
+    // ----------------------------------------------------------------
+    public EventDTO(Long id,
+                    String name,
+                    String description,
+                    LocalDate startDate,
+                    LocalDate endDate,
+                    String startAddress,
+                    String endAddress,
+                    String status,
+                    String thumbnail,
+                    Long organizerId) {
+        this.id           = id;
+        this.name         = name;
+        this.description  = description;
+        this.startDate    = startDate;
+        this.endDate      = endDate;
+        this.startAddress = startAddress;
+        this.endAddress   = endAddress;
+        this.status       = status;
+        this.thumbnail    = thumbnail;
+        this.organizerId  = organizerId;
+    }
+
+    // ----------------------------------------------------------------
+    // Getters and Setters
+    // ----------------------------------------------------------------
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

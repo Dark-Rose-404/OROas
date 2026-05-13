@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Supervising Events — OrientApp</title>
+    <link rel="stylesheet" href="../css/groups.css" />
+</head>
+<body>
+<nav class="topbar">
+    <a class="topbar-brand" href="/MainPage">⬡ OrientApp</a>
+    <div class="topbar-nav">
+        <a href="/MainPage">Events</a>
+        <a href="/tasks">My Tasks</a>
+        <a href="/SupervisedEventsPage" class="active">Supervising</a>
+        <a href="/logout" style="color: var(--red);">Logout</a>
+    </div>
+</nav>
+
+<main class="page-wrapper">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Supervised <span>Events</span></h1>
+            <p class="page-subtitle">Events where you are an overseer</p>
+        </div>
+    </div>
+
+    <div id="eventsGrid" class="card-grid"></div>
+</main>
+
+<script th:inline="javascript">
+    const supervisorId = [[${session.userId}]];
+
+    async function loadEvents() {
+        const res = await fetch(`/api/overseers/${supervisorId}/events`);
+        const events = await res.json();
+        const grid = document.getElementById('eventsGrid');
+
+        grid.innerHTML = events.map(e => `
+            <div class="group-card" onclick="location.href='/SupervisedEventPage?eventId=${e.id}'" style="cursor:pointer">
+                <div class="group-card-header">
+                    <span class="group-number">${e.name}</span>
+                    <span class="status-pill status-${e.status}">${e.status}</span>
+                </div>
+                <div class="group-meta">
+                    <div>📍 ${e.startAddress}</div>
+                    <div>📅 ${e.startDate}</div>
+                </div>
+                <div class="group-card-footer">
+                    <span class="btn btn-ghost btn-sm">Manage Groups →</span>
+                </div>
+            </div>
+        `).join('');
+    }
+    document.addEventListener('DOMContentLoaded', loadEvents);
+</script>
+</body>
+</html>

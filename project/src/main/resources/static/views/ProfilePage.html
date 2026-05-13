@@ -154,6 +154,7 @@
         <div class="topbar-nav">
             <a href="/MainPage">Events</a>
             <a href="/RegisteredEventsPage">My Events</a>
+            <a href="/EventCreatePage" th:if="${session.userRole == 'organizer'}">Create Event</a>
             <a href="/GroupPage">Groups</a>
             <a href="/ProfilePage" class="active">Profile</a>
             <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>

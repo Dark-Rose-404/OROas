@@ -39,7 +39,7 @@ public class UserController {
     private OrganizerRepository organizerRepository;
 
     @Autowired
-    private SupervisorRepository supervisorRepository;
+    private OverseerRepository supervisorRepository;
 
     @Autowired
     private AdministratorRepository administratorRepository;
@@ -67,6 +67,7 @@ public class UserController {
         ensureRoleRecordExists(userId, userRole);
 
         model.addAttribute("userName", userName);
+        model.addAttribute("userRole", userRole);
         return "MainPage";
     }
 

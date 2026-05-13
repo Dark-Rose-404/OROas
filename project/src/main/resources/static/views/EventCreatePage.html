@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Event — Event Management</title>
+  <link rel="stylesheet" href="../css/groups.css">
+  <style>
+    .form-container {
+      max-width: 600px;
+      margin: 2rem auto;
+      background: var(--surface);
+      padding: 2rem;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-container {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="topbar">
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
+    <div class="topbar-nav">
+      <a href="/MainPage">Events</a>
+      <a href="/RegisteredEventsPage">My Events</a>
+      <a href="/EventCreatePage" th:if="${session.userRole == 'organizer'}" class="active">Create Event</a>
+      <a href="/GroupPage">Groups</a>
+      <a href="/ProfilePage">Profile</a>
+      <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
+    </div>
+  </nav>
+
+  <main class="page-wrapper">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Create New Event</h1>
+        <p class="page-subtitle">Configure your event details. You can use the Schedule Generator to find the best
+          dates.</p>
+      </div>
+    </div>
+
+    <div class="form-container">
+      <p style="margin-bottom: 1.5rem; color: var(--text-muted);">
+        Configure your event details. You can use the Schedule Generator to find the best dates.
+      </p>
+
+      <div class="form-group">
+        <label for="eventStartDate">Event Start Date</label>
+        <input type="date" id="eventStartDate" th:value="${session.tempEventStartDate}">
+      </div>
+      <div class="form-group">
+        <label for="eventEndDate">Event End Date</label>
+        <input type="date" id="eventEndDate" th:value="${session.tempEventEndDate}">
+      </div>
+
+      <div class="btn-container">
+        <button class="btn btn-primary" onclick="createEvent()">
+          Create Event
+        </button>
+        <!-- Step 2: openScheduleGeneration() -->
+        <a href="/GenerateEventSchedulePage" class="btn btn-ghost">
+          Generate Schedule
+        </a>
+        <a href="/MainPage" class="btn btn-ghost">Cancel</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function createEvent() {
+      // Cia susija su grafiku
+      // Organizer - save() -> saveSchedule() -> setEventSchedule()
+      const start = document.getElementById('eventStartDate').value;
+      const end = document.getElementById('eventEndDate').value;
+
+      if (!start || !end) {
+        alert('Please specify event dates.');
+        return;
+      }
+
+      // EventController - open() - EventCreatePage
+      window.location.href = '/MainPage';
+    }
+  </script>
+</body>
+
+</html>

@@ -2,7 +2,7 @@ package com.app.controllers;
 
 import com.app.models.Category;
 import com.app.models.Task;
-import com.app.repositories.SupervisorRepository;
+import com.app.repositories.OverseerRepository;
 import com.app.repositories.TaskRepository;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,21 +19,32 @@ public class TaskController {
     @Autowired
     private TaskRepository taskRepository;
 
+    // OverseerRepository extends JpaRepository<Supervisor, Long> and
+    // exposes the same get(Long id) helper that SupervisorRepository had.
     @Autowired
-    private SupervisorRepository supervisorRepository;
+    private OverseerRepository supervisorRepository;
 
     // VIEW TASKS PAGE (for creator/organizer)
     @GetMapping("/tasks")
     public String openTaskList(HttpSession session, Model model) {
-
         Long userId = (Long) session.getAttribute("userId");
 
-        List<Task> tasks = taskRepository.getAll(userId);
-        Set<Long> tasksWithEvent = taskRepository.findTaskIdsAssignedToEvents();
+        // FIX: Change "userType" to "userRole" to match UserController
+        String userRole = (String) session.getAttribute("userRole");
+
+        List<Task> tasks;
+
+        // Use userRole here
+        if ("supervisor".equalsIgnoreCase(userRole)) {
+            tasks = taskRepository.getBySupervisor(userId);
+        } else {
+            tasks = taskRepository.getAll(userId);
+        }
 
         model.addAttribute("tasks", tasks);
+        model.addAttribute("userType", userRole); // Keep model attribute name as 'userType' for HTML compatibility
         model.addAttribute("userName", session.getAttribute("userName"));
-        model.addAttribute("tasksWithEvent", tasksWithEvent);
+        model.addAttribute("tasksWithEvent", taskRepository.findTaskIdsAssignedToEvents());
 
         return "TaskListPage";
     }
@@ -53,13 +64,11 @@ public class TaskController {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        if(!validateTask(task))
-        {
+        if (!validateTask(task)) {
             return "redirect:/tasks";
         }
 
         task.setCreatorId(userId);
-
         taskRepository.createTask(task);
 
         return "redirect:/tasks";
@@ -85,8 +94,7 @@ public class TaskController {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        if(!validateTask(task))
-        {
+        if (!validateTask(task)) {
             return "redirect:/tasks";
         }
 
@@ -120,8 +128,7 @@ public class TaskController {
             @RequestParam Long supervisorId) {
 
         Task task = taskRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Task not found"));
+                .orElseThrow(() -> new RuntimeException("Task not found"));
 
         task.assignOverseer(supervisorRepository.get(supervisorId));
         taskRepository.update(task);

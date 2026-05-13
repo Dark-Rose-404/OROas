@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generate Schedule — Event Management</title>
+  <link rel="stylesheet" href="../css/groups.css">
+  <style>
+    .generation-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .result-card {
+      background: var(--surface-2);
+      border: 2px solid var(--green);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-top: 2rem;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .best-schedule-title {
+      color: var(--green);
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+
+    .schedule-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+    }
+
+    .day-info {
+      background: var(--surface);
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .score-badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      background: var(--green);
+      color: white;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.3rem;
+      font-weight: 600;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="topbar">
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
+    <div class="topbar-nav">
+      <a href="/MainPage">Events</a>
+      <a href="/RegisteredEventsPage">My Events</a>
+      <a href="/EventCreatePage" th:if="${session.userRole == 'organizer'}" class="active">Create Event</a>
+      <a href="/GroupPage">Groups</a>
+      <a href="/ProfilePage">Profile</a>
+      <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
+    </div>
+  </nav>
+
+  <!-- EventController - open() - GenerateEventSchedulePage -->
+  <main class="page-wrapper">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Generate Event Schedule</h1>
+        <p class="page-subtitle">Configure the search criteria for your event dates.</p>
+      </div>
+    </div>
+
+    <div class="generation-card">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label for="startDate">Search Range Start</label>
+          <input type="date" id="startDate">
+        </div>
+        <div class="form-group">
+          <label for="endDate">Search Range End</label>
+          <input type="date" id="endDate">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="durationN">Event Duration (n days)</label>
+        <input type="number" id="durationN" value="1" min="1">
+      </div>
+      <!--  Organizer - submitTimeInfo() - GenerateEventSchedulePage -->
+      <button class="btn btn-primary" onclick="generateSchedule()">Generate Best Schedule</button>
+    </div>
+
+    <div id="resultsArea" style="display: none;">
+      <div class="result-card">
+        <h2 class="best-schedule-title">📅 Current Schedule</h2>
+        <div id="currentScheduleDisplay"
+          style="font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--text);">
+          <!-- Populated via JS: e.g. "May 15, 2026 — May 18, 2026" -->
+        </div>
+
+        <p class="info-block-title">Schedule Days</p>
+        <div class="schedule-details" id="scheduleDetails" style="margin-bottom: 2rem;">
+          <!-- Populated via JS: Only the n days of the best schedule -->
+        </div>
+
+        <div
+          style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 1rem;">
+          <p class="info-block-title">Modify Schedule</p>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label for="updateStartDate">Start Date</label>
+              <input type="date" id="updateStartDate">
+            </div>
+            <div class="form-group">
+              <label for="updateEndDate">End Date</label>
+              <input type="date" id="updateEndDate">
+            </div>
+          </div>
+          <div style="display: flex; gap: 1rem;">
+            <button class="btn btn-ghost" onclick="updateSchedule()">Update Schedule</button>
+            <button class="btn btn-primary" onclick="saveSchedule()">Save and Finish</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading" style="display: none; text-align: center; padding: 2rem;">
+      <div class="spinner"></div>
+      <p>Calculating best possible dates...</p>
+    </div>
+  </main>
+
+  <script>
+    async function generateSchedule() {
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+      const n = document.getElementById('durationN').value;
+
+      if (!startDate || !endDate || !n) {
+        alert('Please fill in all fields (Start Date, End Date, and Duration).');
+        return;
+      }
+
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('resultsArea').style.display = 'none';
+
+      try {
+        const response = await fetch('/api/events/generate-schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ startDate, endDate, duration: n })
+        });
+
+        if (!response.ok) throw new Error('Generation failed');
+        const data = await response.json();
+        renderResults(data);
+      } catch (error) {
+        alert('Error generating schedule: ' + error.message);
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    function renderResults(data) {
+      const container = document.getElementById('scheduleDetails');
+      container.innerHTML = '';
+
+      // GenerateEventsSchedulePage - reply show results to user - Organizer
+      document.getElementById('resultsArea').style.display = 'block';
+      document.getElementById('updateStartDate').value = data.bestStartDate;
+      document.getElementById('updateEndDate').value = data.bestEndDate;
+
+      // Update Current Schedule Display
+      const start = new Date(data.bestStartDate);
+      const end = new Date(data.bestEndDate);
+      const opts = { year: 'numeric', month: 'long', day: 'numeric' };
+      document.getElementById('currentScheduleDisplay').textContent =
+        `${start.toLocaleDateString('en-US', opts)} — ${end.toLocaleDateString('en-US', opts)}`;
+
+      // Only show the days that are part of the best schedule
+      const bestStart = new Date(data.bestStartDate).getTime();
+      const bestEnd = new Date(data.bestEndDate).getTime();
+
+      data.days.forEach(day => {
+        const dayTime = new Date(day.date).getTime();
+        // Check if this day falls within the recommended/current range
+        if (dayTime >= bestStart && dayTime <= bestEnd) {
+          const div = document.createElement('div');
+          div.className = 'day-info';
+          div.innerHTML = `<strong>${day.date}</strong>`;
+          container.appendChild(div);
+        }
+      });
+    }
+
+    // Organizer - submitChanges() -> GenerateEventsSchedulePage -> updateSchedule() -> EventController
+    async function updateSchedule() {
+      const newStart = document.getElementById('updateStartDate').value;
+      const newEnd = document.getElementById('updateEndDate').value;
+
+      try {
+        const response = await fetch('/api/events/update-schedule-view', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ startDate: newStart, endDate: newEnd })
+        });
+        const data = await response.json();
+        // GenerateEventsSchedulePage - reply show updated results - Organizer
+        renderResults(data);
+      } catch (error) {
+        alert('Error updating schedule: ' + error.message);
+      }
+    }
+
+    // Organizer - save() - GenerateEventsSchedulePage
+    async function saveSchedule() {
+      const bestStartDate = document.getElementById('updateStartDate').value;
+      const bestEndDate = document.getElementById('updateEndDate').value;
+
+      // GenerateEventsSchedulePage - saveSchedule() - EventController
+      // Store in session via API
+      try {
+        await fetch('/api/events/store-session-schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ startDate: bestStartDate, endDate: bestEndDate })
+        });
+        window.location.href = '/EventCreatePage';
+      } catch (e) {
+        alert('Failed to store schedule in session');
+      }
+    }
+  </script>
+</body>
+
+</html>

@@ -14,11 +14,16 @@ import java.util.stream.Collectors;
 @Service
 public class EventService {
 
-    @Autowired private EventRepository eventRepository;
-    @Autowired private ReviewRepository reviewRepository;
-    @Autowired private OrganizerRepository organizerRepository;
-    @Autowired private ParticipantRepository participantRepository;
-    @Autowired private RegistrationRepository registrationRepository;
+    @Autowired
+    private EventRepository eventRepository;
+    @Autowired
+    private ReviewRepository reviewRepository;
+    @Autowired
+    private OrganizerRepository organizerRepository;
+    @Autowired
+    private ParticipantRepository participantRepository;
+    @Autowired
+    private RegistrationRepository registrationRepository;
 
     // ----------------------------------------------------------------
     // 1. GET ALL EVENTS (for MainPage — Browse Events)
@@ -154,6 +159,85 @@ public class EventService {
     }
 
     // ----------------------------------------------------------------
+    // ----------------------------------------------------------------
+    // 9. SCHEDULE GENERATION
+    // ----------------------------------------------------------------
+    public com.app.dto.ScheduleResponse generateSchedule(com.app.dto.ScheduleRequest request) {
+        java.time.LocalDate start = request.getStartDate();
+        java.time.LocalDate end = request.getEndDate();
+        int n = request.getDuration() != null ? request.getDuration() : 1;
+
+        // getUsers() - Participant(entity) -> reply users
+        List<Participant> participants = participantRepository.findAll();
+        // getEvents() - Event(entity) -> reply Events
+        List<Event> allEvents = eventRepository.findAll();
+
+        List<com.app.dto.ScheduleResponse.DayScore> dayScores = new java.util.ArrayList<>();
+        java.time.LocalDate current = start;
+        // Loop(AllDays)
+        while (!current.isAfter(end)) {
+            int score = 0;
+
+            // checkIfUserIsFreeThisDay()
+            for (Participant p : participants) {
+                boolean isFree = false;
+                // getUsersDays() - Day(entity) -> reply user days
+                if (p.getFreeDays() != null) {
+                    for (FreeDay fd : p.getFreeDays()) {
+                        if (fd.getDate().equals(current)) {
+                            isFree = true;
+                            break;
+                        }
+                    }
+                }
+                // opt(free) { addToDaysRelevancyScore() }
+                if (isFree)
+                    score++;
+            }
+
+            // checkIfEventIsHappeningThisDay()
+            for (Event e : allEvents) {
+                if (e.getStartDate() == null || e.getEndDate() == null)
+                    continue;
+                // opt(not happening) { addToDaysRelevancyScore() }
+                if (current.isBefore(e.getStartDate()) || current.isAfter(e.getEndDate())) {
+                    score++;
+                }
+            }
+
+            // saveDayRelevancyScore()
+            dayScores.add(new com.app.dto.ScheduleResponse.DayScore(current, score));
+            current = current.plusDays(1);
+        }
+
+        // Find best sequence
+        int maxScore = -1;
+        java.time.LocalDate bestStart = start;
+
+        if (dayScores.size() >= n) {
+            // Loop(AllDays)
+            for (int i = 0; i <= dayScores.size() - n; i++) {
+                // AddNDaysScore()
+                int currentWindowScore = 0;
+                for (int j = 0; j < n; j++) {
+                    currentWindowScore += dayScores.get(i + j).getScore();
+                }
+                // checkIfScheduleIsBetter()
+                if (currentWindowScore > maxScore) {
+                    maxScore = currentWindowScore;
+                    // opt(better) { saveAsCurrentBestSchedule() }
+                    bestStart = dayScores.get(i).getDate();
+                }
+            }
+        }
+
+        com.app.dto.ScheduleResponse response = new com.app.dto.ScheduleResponse();
+        response.setBestStartDate(bestStart);
+        response.setBestEndDate(bestStart.plusDays(Math.max(0, n - 1)));
+        response.setDays(dayScores);
+        return response;
+    }
+
     // HELPERS
     // ----------------------------------------------------------------
     private EventDTO toDTO(Event e) {

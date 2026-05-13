@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Event — OrientApp</title>
+    <link rel="stylesheet" href="../css/groups.css" />
+    <style>
+        .split-view { display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem; }
+        .task-status-card { background: var(--surface-2); padding: 1rem; border-radius: 8px; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+<main class="page-wrapper">
+    <div class="page-header">
+        <h1 class="page-title">Event <span>Management</span></h1>
+        <a href="/SupervisedEventsPage" class="btn btn-ghost">← Back</a>
+    </div>
+
+    <section>
+        <h3 class="section-label">Your Assigned Tasks in this Event</h3>
+        <div id="tasksArea" class="card-grid" style="margin-bottom: 2rem;">
+        </div>
+    </section>
+
+    <hr class="divider">
+
+    <div class="split-view">
+        <div>
+            <h3 class="section-label">Groups in Event</h3>
+            <div id="groupList"></div>
+        </div>
+
+        <div id="managementPanel" style="display:none;">
+            <div class="group-card" style="border: 2px solid var(--green);">
+                <div class="group-card-header">
+                    <span class="group-number">Manage Group #<span id="displayGroupNum"></span></span>
+                </div>
+                <div class="group-meta">
+                    <p>Updating status for the group selected on the left.</p>
+                    <div id="groupActionsArea"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script th:inline="javascript">
+    // Thymeleaf will replace the comment and the placeholder '0' with the real ID
+    const supervisorId = /*[[${session.userId}]]*/ 0;
+    const eventId = new URLSearchParams(window.location.search).get('eventId');
+    let myTasks = [];
+
+    async function init() {
+        // Step 11: getEventTasks() - Fetch assigned tasks immediately
+        const taskRes = await fetch(`/api/overseers/${supervisorId}/events/${eventId}/tasks`);
+        myTasks = await taskRes.json();
+        renderTaskInfo(); // Show descriptions, address, etc. right away
+
+        // Step 15: getEventGroups() - Fetch groups
+        const groupRes = await fetch(`/api/overseers/${supervisorId}/events/${eventId}/groups`);
+        renderGroups(await groupRes.json());
+    }
+
+    function renderGroups(groups) {
+        const list = document.getElementById('groupList');
+        if (!groups || groups.length === 0) {
+            list.innerHTML = '<p class="text-muted">No groups found for this event.</p>';
+            return;
+        }
+
+        list.innerHTML = groups.map(g => `
+        <div class="group-card" onclick="selectGroup(${g.id}, ${g.groupNumber})" style="cursor:pointer; margin-bottom:1rem;">
+            <div class="group-card-header">
+                <span class="group-number">Group ${g.groupNumber}</span>
+            </div>
+            <div class="group-meta">
+                <span>Members: ${g.members ? g.members.length : 0}</span>
+            </div>
+        </div>
+    `).join('');
+    }
+
+    function renderTaskInfo() {
+        const area = document.getElementById('tasksArea');
+        area.innerHTML = myTasks.map(task => `
+            <div class="group-card">
+                <div class="group-card-header">
+                    <span class="group-number">Task #${task.number}</span>
+                </div>
+                <div class="group-meta">
+                    <div><strong>Description:</strong> ${task.description}</div>
+                    <div>📍 <strong>Address:</strong> ${task.address}</div>
+                    <div>🌐 <strong>Coords:</strong> ${task.coordinateX}, ${task.coordinateY}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function selectGroup(groupId, groupNum) {
+        document.getElementById('managementPanel').style.display = 'block';
+        document.getElementById('displayGroupNum').textContent = groupNum;
+        const area = document.getElementById('groupActionsArea');
+        area.innerHTML = '';
+
+        // For each task, show the specific arrival/completion buttons for THIS group
+        for (const task of myTasks) {
+            const res = await fetch(`/api/overseers/groups/${groupId}/tasks/${task.id}/status`);
+            const status = res.status === 200 ? await res.json() : { arrived: false, completed: false };
+
+            area.innerHTML += `
+                <div class="task-status-card" style="padding:10px; background:var(--surface-2); margin-top:10px; border-radius:8px;">
+                    <strong>Status for Task #${task.number}:</strong>
+                    <div style="margin-top:10px;">
+                        ${!status.arrived
+                ? `<button class="btn btn-primary btn-sm" onclick="markArrival(${groupId}, ${task.id})">Mark Arrival</button>`
+                : status.completed
+                    ? `<span style="color:var(--green)">✓ Task Completed</span>`
+                    : `<button class="btn btn-primary btn-sm" onclick="updateStatus(${groupId}, ${task.id}, true)">Mark Completed</button>
+                                   <button class="btn btn-danger btn-sm" onclick="updateStatus(${groupId}, ${task.id}, false)">Mark Failed</button>`
+            }
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    async function markArrival(groupId, taskId) {
+        await fetch(`/api/overseers/groups/${groupId}/tasks/${taskId}/arrival`, { method: 'POST' });
+        location.reload();
+    }
+
+    async function updateStatus(groupId, taskId, completed) {
+        await fetch(`/api/overseers/groups/${groupId}/tasks/${taskId}/status?completed=${completed}`, { method: 'POST' });
+        location.reload();
+    }
+
+    init();
+</script>
+</body>
+</html>
