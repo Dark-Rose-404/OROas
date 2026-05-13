@@ -62,7 +62,8 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">Create New Event</h1>
-        <p class="page-subtitle">Set the timeframe for your event search.</p>
+        <p class="page-subtitle">Configure your event details. You can use the Schedule Generator to find the best
+          dates.</p>
       </div>
     </div>
 
@@ -73,11 +74,11 @@
 
       <div class="form-group">
         <label for="eventStartDate">Event Start Date</label>
-        <input type="date" id="eventStartDate">
+        <input type="date" id="eventStartDate" th:value="${session.tempEventStartDate}">
       </div>
       <div class="form-group">
         <label for="eventEndDate">Event End Date</label>
-        <input type="date" id="eventEndDate">
+        <input type="date" id="eventEndDate" th:value="${session.tempEventEndDate}">
       </div>
 
       <div class="btn-container">
@@ -94,15 +95,6 @@
   </main>
 
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const params = new URLSearchParams(window.location.search);
-      const start = params.get('startDate');
-      const end = params.get('endDate');
-
-      if (start) document.getElementById('eventStartDate').value = start;
-      if (end) document.getElementById('eventEndDate').value = end;
-    });
-
     function createEvent() {
       // Cia susija su grafiku
       // Organizer - save() -> saveSchedule() -> setEventSchedule()

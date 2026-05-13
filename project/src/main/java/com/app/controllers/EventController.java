@@ -50,7 +50,7 @@ public class EventController {
         return "RegisteredEventsPage";
     }
 
-    // Step 1: Organizer - openScheduleGenerationPage() - EventCreatePage
+    // Organizer - openScheduleGenerationPage() - EventCreatePage
     @GetMapping("/EventCreatePage")
     public String openEventCreatePage(HttpSession session) {
         if (!isAuthenticated(session))
@@ -58,8 +58,8 @@ public class EventController {
         return "EventCreatePage";
     }
 
-    // Step 2-3: EventCreatePage - openScheduleGeneration() -> EventController ->
-    // open() -> GenerateEventSchedulePage
+    // EventCreatePage - openScheduleGeneration() -> EventController -> open() ->
+    // GenerateEventSchedulePage
     @GetMapping("/GenerateEventSchedulePage")
     public String openGenerateEventSchedulePage(HttpSession session) {
         if (!isAuthenticated(session))
@@ -177,6 +177,14 @@ public class EventController {
         // EventController - reply show updated schedule - GenerateEventsSchedulePage
         return ResponseEntity.ok(eventService.generateSchedule(request));
     }
-    // ----------------------------------------------------------------
+
+    // Helper to store selected schedule in session for EventCreatePage
+    @PostMapping("/api/events/store-session-schedule")
+    @ResponseBody
+    public ResponseEntity<?> storeSessionSchedule(@RequestBody ScheduleRequest request, HttpSession session) {
+        session.setAttribute("tempEventStartDate", request.getStartDate());
+        session.setAttribute("tempEventEndDate", request.getEndDate());
+        return ResponseEntity.ok().build();
+    }
 
 }

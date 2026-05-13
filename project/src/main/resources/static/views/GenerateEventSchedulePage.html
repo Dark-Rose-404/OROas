@@ -239,12 +239,22 @@
     }
 
     // Organizer - save() - GenerateEventsSchedulePage
-    function saveSchedule() {
+    async function saveSchedule() {
       const bestStartDate = document.getElementById('updateStartDate').value;
       const bestEndDate = document.getElementById('updateEndDate').value;
 
       // GenerateEventsSchedulePage - saveSchedule() - EventController
-      window.location.href = `/EventCreatePage?startDate=${bestStartDate}&endDate=${bestEndDate}`;
+      // Store in session via API
+      try {
+        await fetch('/api/events/store-session-schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ startDate: bestStartDate, endDate: bestEndDate })
+        });
+        window.location.href = '/EventCreatePage';
+      } catch (e) {
+        alert('Failed to store schedule in session');
+      }
     }
   </script>
 </body>
