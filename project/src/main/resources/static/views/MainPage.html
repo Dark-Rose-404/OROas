@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8" />
@@ -237,6 +237,7 @@
 
             <a th:if="${userRole == 'participant'}" href="/RegisteredEventsPage">My Events</a>
 
+            <a href="/EventCreatePage" th:if="${session.userRole == 'organizer'}">Create Event</a>
             <a href="/tasks">My Tasks</a>
             <a href="/GroupPage">Groups</a>
             <a href="/ProfilePage">Profile</a>
