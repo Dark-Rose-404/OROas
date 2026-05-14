@@ -31,7 +31,38 @@
             margin-bottom: 2rem;
         }
 
+        /* ADDRESS SELECTORS */
+
+        .route-address-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .address-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .address-group label {
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .address-group input {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
         /* LIST */
+
         .task-list {
             display: flex;
             flex-direction: column;
@@ -100,7 +131,6 @@
             line-height: 1.4;
         }
 
-        /* BIG ADDRESS BLOCK */
         .task-address {
             padding: 0.9rem 1rem;
             border-radius: var(--radius-md);
@@ -158,8 +188,13 @@
         }
 
         @media (max-width: 640px) {
+
             .route-container {
                 padding: 1.25rem;
+            }
+
+            .route-address-grid {
+                grid-template-columns: 1fr;
             }
 
             .actions {
@@ -181,17 +216,25 @@
 <main class="page-wrapper">
 
     <div class="page-header">
+
         <div>
-            <h1 class="page-title">Generate Route</h1>
+
+            <h1 class="page-title">
+                Generate Route
+            </h1>
+
             <p class="page-subtitle">
                 Select tasks to build the optimal event route.
             </p>
+
         </div>
+
     </div>
 
     <div class="route-container">
 
-        <div class="event-title" th:text="${event.name}">
+        <div class="event-title"
+             th:text="${event.name}">
             Event Name
         </div>
 
@@ -200,11 +243,77 @@
             using coordinates, difficulty, and distance.
         </p>
 
-        <form th:action="@{/events/route/generate}" method="post">
+        <form th:action="@{/events/route/generate}"
+              method="post">
+
+            <!-- START / END ADDRESSES -->
+
+            <div class="route-address-grid">
+
+                <!-- START -->
+
+                <div class="address-group">
+
+                    <label>
+                        Route Start Address
+                    </label>
+
+                    <input type="text"
+                           id="startSearchBox"
+                           placeholder="Search route start address">
+
+                </div>
+
+                <!-- END -->
+
+                <div class="address-group">
+
+                    <label>
+                        Route End Address
+                    </label>
+
+                    <input type="text"
+                           id="endSearchBox"
+                           placeholder="Search route end address">
+
+                </div>
+
+            </div>
+
+            <!-- HIDDEN START -->
+
+            <input type="hidden"
+                   name="startAddress"
+                   id="startAddress">
+
+            <input type="hidden"
+                   name="startCoordinateX"
+                   id="startLat">
+
+            <input type="hidden"
+                   name="startCoordinateY"
+                   id="startLng">
+
+            <!-- HIDDEN END -->
+
+            <input type="hidden"
+                   name="endAddress"
+                   id="endAddress">
+
+            <input type="hidden"
+                   name="endCoordinateX"
+                   id="endLat">
+
+            <input type="hidden"
+                   name="endCoordinateY"
+                   id="endLng">
+
+            <!-- TASKS -->
 
             <div class="task-list">
 
-                <div th:each="task : ${tasks}" class="task-item">
+                <div th:each="task : ${tasks}"
+                     class="task-item">
 
                     <div class="task-top">
 
@@ -242,7 +351,6 @@
                         Description
                     </div>
 
-                    <!-- BIG ADDRESS BLOCK -->
                     <div class="task-address">
 
                         <span>Address</span>
@@ -277,6 +385,7 @@
                         class="btn btn-primary">
 
                     Generate Route
+
                 </button>
 
             </div>
@@ -286,6 +395,105 @@
     </div>
 
 </main>
+
+<!-- GOOGLE MAPS -->
+
+<script
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&libraries=places">
+</script>
+
+<script>
+
+    let startAutocomplete;
+    let endAutocomplete;
+
+    window.onload = () => {
+
+        initializeAutocomplete();
+    };
+
+    function initializeAutocomplete() {
+
+        const startInput =
+            document.getElementById("startSearchBox");
+
+        const endInput =
+            document.getElementById("endSearchBox");
+
+        startAutocomplete =
+            new google.maps.places.Autocomplete(startInput);
+
+        endAutocomplete =
+            new google.maps.places.Autocomplete(endInput);
+
+        /* START ADDRESS */
+
+        startAutocomplete.addListener(
+            "place_changed",
+            () => {
+
+                const place =
+                    startAutocomplete.getPlace();
+
+                if (!place.geometry) {
+                    return;
+                }
+
+                const lat =
+                    place.geometry.location.lat();
+
+                const lng =
+                    place.geometry.location.lng();
+
+                document.getElementById(
+                    "startAddress"
+                ).value = place.formatted_address;
+
+                document.getElementById(
+                    "startLat"
+                ).value = lat;
+
+                document.getElementById(
+                    "startLng"
+                ).value = lng;
+            }
+        );
+
+        /* END ADDRESS */
+
+        endAutocomplete.addListener(
+            "place_changed",
+            () => {
+
+                const place =
+                    endAutocomplete.getPlace();
+
+                if (!place.geometry) {
+                    return;
+                }
+
+                const lat =
+                    place.geometry.location.lat();
+
+                const lng =
+                    place.geometry.location.lng();
+
+                document.getElementById(
+                    "endAddress"
+                ).value = place.formatted_address;
+
+                document.getElementById(
+                    "endLat"
+                ).value = lat;
+
+                document.getElementById(
+                    "endLng"
+                ).value = lng;
+            }
+        );
+    }
+
+</script>
 
 </body>
 </html>

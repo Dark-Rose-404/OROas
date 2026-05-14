@@ -31,6 +31,16 @@ public class Event {
     @Column(name = "end_address")
     private String endAddress;
 
+    @Column(name = "startCoordinateX")
+    private Double startCoordinateX;
+    @Column(name = "startCoordinateY")
+    private Double startCoordinateY;
+
+    @Column(name = "endCoordinateX")
+    private Double endCoordinateX;
+    @Column(name = "endCoordinateY")
+    private Double endCoordinateY;
+
     @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
     private EventStatus status = EventStatus.not_started;
@@ -47,7 +57,7 @@ public class Event {
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Group> groups;
 
-       public enum EventStatus {
+    public enum EventStatus {
         not_started, started, finished, cancelled
     }
 
@@ -98,6 +108,38 @@ public class Event {
 
     public void setTasks(List<Task> tasks){
         this.tasks = tasks;
+    }
+
+    public Double getStartCoordinateX() {
+        return startCoordinateX;
+    }
+
+    public void setStartCoordinateX(Double startCoordinateX) {
+        this.startCoordinateX = startCoordinateX;
+    }
+
+    public Double getStartCoordinateY() {
+        return startCoordinateY;
+    }
+
+    public void setStartCoordinateY(Double startCoordinateY) {
+        this.startCoordinateY = startCoordinateY;
+    }
+
+    public Double getEndCoordinateX() {
+        return endCoordinateX;
+    }
+
+    public void setEndCoordinateX(Double endCoordinateX) {
+        this.endCoordinateX = endCoordinateX;
+    }
+
+    public Double getEndCoordinateY() {
+        return endCoordinateY;
+    }
+
+    public void setEndCoordinateY(Double endCoordinateY) {
+        this.endCoordinateY = endCoordinateY;
     }
 
 }

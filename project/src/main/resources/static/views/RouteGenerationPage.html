@@ -246,13 +246,13 @@
     let directionsRenderer;
     let markers = [];
 
-    function initMap(routePoints) {
+    function initMap(taskPoints, startPoint, endPoint) {
 
-        if (!routePoints || routePoints.length === 0) return;
+        if (!taskPoints.length) return;
 
         map = new google.maps.Map(document.getElementById("map"), {
             zoom: 13,
-            center: routePoints[0]
+            center: taskPoints[0]
         });
 
         directionsService = new google.maps.DirectionsService();
@@ -267,19 +267,20 @@
 
         directionsRenderer.setMap(map);
 
-        drawRoute(routePoints);
+        drawRoute(taskPoints, startPoint, endPoint);
+
+        drawMarkers(taskPoints, startPoint, endPoint);
     }
 
-    function clearMarkers() {
-        markers.forEach(m => m.setMap(null));
-        markers = [];
-    }
+    function drawRoute(taskPoints, startPoint, endPoint) {
 
-    function drawRoute(routePoints) {
+        const routePoints = [];
+
+        if (startPoint) routePoints.push(startPoint);
+        routePoints.push(...taskPoints);
+        if (endPoint) routePoints.push(endPoint);
 
         if (routePoints.length < 2) return;
-
-        clearMarkers();
 
         const request = {
             origin: routePoints[0],
@@ -297,108 +298,81 @@
                 directionsRenderer.setDirections(result);
             }
         });
+    }
 
-        // ✅ RESTORED NUMBERED MARKERS
-        routePoints.forEach((p, index) => {
+    function drawMarkers(taskPoints, startPoint, endPoint) {
 
-            const marker = new google.maps.Marker({
-                position: p,
-                map: map,
-                label: {
-                    text: String(index + 1),
-                    color: "white"
-                },
-                icon: {
-                    path: google.maps.SymbolPath.CIRCLE,
-                    scale: 12,
-                    fillColor: "#22c55e",
-                    fillOpacity: 1,
-                    strokeWeight: 2,
-                    strokeColor: "#ffffff"
-                }
-            });
+        markers.forEach(m => m.setMap(null));
+        markers = [];
 
-            markers.push(marker);
+        // START (A)
+        if (startPoint) {
+            markers.push(createMarker(startPoint, "A", "#2563eb"));
+        }
+
+        // TASKS (1..n)
+        taskPoints.forEach((p, i) => {
+            markers.push(createMarker(p, String(i + 1), "#22c55e"));
+        });
+
+        // END (B)
+        if (endPoint) {
+            markers.push(createMarker(endPoint, "B", "#ef4444"));
+        }
+    }
+
+    function createMarker(position, label, color) {
+
+        return new google.maps.Marker({
+            position,
+            map,
+            label: {
+                text: label,
+                color: "white",
+                fontWeight: "bold"
+            },
+            icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale: 13,
+                fillColor: color,
+                fillOpacity: 1,
+                strokeWeight: 2,
+                strokeColor: "#ffffff"
+            }
         });
     }
 
-    const routePointsRaw = /*[[${event.tasks}]]*/ [];
+    const tasksRaw = /*[[${event.tasks}]]*/ [];
 
     window.onload = () => {
 
-        const routePoints = routePointsRaw
+        const taskPoints = tasksRaw
             .filter(t => t.coordinateX != null && t.coordinateY != null)
-            .map(t => ({
+            .map((t) => ({
                 lat: Number(t.coordinateX),
                 lng: Number(t.coordinateY)
             }));
 
-        initMap(routePoints);
+        const hasStart =
+            /*[[${event.startCoordinateX != null}]]*/ false &&
+            /*[[${event.startCoordinateY != null}]]*/ false;
+
+        const hasEnd =
+            /*[[${event.endCoordinateX != null}]]*/ false &&
+            /*[[${event.endCoordinateY != null}]]*/ false;
+
+        const startPoint = hasStart ? {
+            lat: Number(/*[[${event.startCoordinateX}]]*/ 0),
+            lng: Number(/*[[${event.startCoordinateY}]]*/ 0)
+        } : null;
+
+        const endPoint = hasEnd ? {
+            lat: Number(/*[[${event.endCoordinateX}]]*/ 0),
+            lng: Number(/*[[${event.endCoordinateY}]]*/ 0)
+        } : null;
+
+        initMap(taskPoints, startPoint, endPoint);
     };
-
-    // DRAG & DROP
-    const list = document.getElementById("taskList");
-    let dragged = null;
-
-    document.querySelectorAll(".task-card").forEach(card => {
-
-        card.addEventListener("dragstart", () => {
-            dragged = card;
-            card.classList.add("dragging");
-        });
-
-        card.addEventListener("dragend", () => {
-            card.classList.remove("dragging");
-            dragged = null;
-        });
-
-        card.addEventListener("dragover", (e) => {
-
-            e.preventDefault();
-
-            const after = getAfterElement(list, e.clientY);
-
-            if (!after) {
-                list.appendChild(dragged);
-            } else {
-                list.insertBefore(dragged, after);
-            }
-        });
-    });
-
-    function getAfterElement(container, y) {
-
-        const items = [...container.querySelectorAll(".task-card:not(.dragging)")];
-
-        return items.reduce((closest, child) => {
-
-            const box = child.getBoundingClientRect();
-            const offset = y - box.top - box.height / 2;
-
-            if (offset < 0 && offset > closest.offset) {
-                return { offset, element: child };
-            }
-
-            return closest;
-
-        }, { offset: Number.NEGATIVE_INFINITY }).element;
-    }
-
-    function syncTaskOrder() {
-
-        const hidden = document.getElementById("hiddenInputs");
-        hidden.innerHTML = "";
-
-        document.querySelectorAll(".task-card").forEach(card => {
-
-            const input = document.createElement("input");
-            input.type = "hidden";
-            input.name = "taskIds";
-            input.value = card.dataset.id;
-
-            hidden.appendChild(input);
-        });
-    }
 
 </script>
 
