@@ -32,4 +32,13 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     // All registrations for a group
     List<Registration> findByGroupId(Long groupId);
+
+    @Query("""
+    SELECT DISTINCT r FROM Registration r
+    JOIN r.participant p
+    LEFT JOIN r.group g
+    JOIN r.event e
+    WHERE e.id = :eventId
+""")
+    List<Registration> findByEventById(@Param("eventId") Long eventId);
 }

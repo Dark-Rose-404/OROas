@@ -6,8 +6,10 @@ import com.app.dto.ScheduleRequest;
 import com.app.dto.ScheduleResponse;
 import com.app.models.Event;
 import com.app.models.Organizer;
+import com.app.models.Registration;
 import com.app.models.Task;
 import com.app.repositories.EventRepository;
+import com.app.repositories.RegistrationRepository;
 import com.app.repositories.TaskRepository;
 import com.app.services.EventService;
 import com.app.services.GoogleAPIBoundary;
@@ -39,6 +41,9 @@ public class EventController {
 
     @Autowired
     private GoogleAPIBoundary googleAPIBoundary;
+
+    @Autowired
+    private RegistrationRepository registrationRepository;
 
     // ============================================================
     // HELPERS
@@ -129,9 +134,6 @@ public class EventController {
         return "EventCreatePage";
     }
 
-    // ============================================================
-    // ROUTE GENERATION
-    // ============================================================
 
     @PostMapping("/events/route")
     public String openRoutePage(@ModelAttribute Event formEvent,
@@ -160,16 +162,15 @@ public class EventController {
         if (taskIds != null && !taskIds.isEmpty()) {
 
             List<Task> tasks = taskRepository.findAllById(taskIds);
-
             List<Task> bestRoute = solveRoute(tasks);
 
-            event.setTasks(bestRoute);
+            applyTaskOrder(event, bestRoute);
         }
 
         session.setAttribute("eventDraft", event);
 
         model.addAttribute("event", event);
-        model.addAttribute("tasks", taskRepository.findAll());
+        model.addAttribute("tasks", event.getTasks());
 
         return "RouteGenerationPage";
     }
@@ -183,29 +184,42 @@ public class EventController {
 
         List<Task> tasks = taskRepository.findAllById(taskIds);
 
-        Map<Long, Task> map =
-                tasks.stream()
-                        .collect(Collectors.toMap(Task::getId, t -> t));
+        Map<Long, Task> map = tasks.stream()
+                .collect(Collectors.toMap(Task::getId, t -> t));
 
         List<Task> ordered = new ArrayList<>();
 
         for (Long id : taskIds) {
 
             Task task = map.get(id);
-
             if (task != null) {
                 ordered.add(task);
             }
         }
 
-        event.setTasks(ordered);
+        applyTaskOrder(event, ordered);
 
         session.setAttribute("eventDraft", event);
 
         model.addAttribute("event", event);
-        model.addAttribute("tasks", ordered);
+        model.addAttribute("tasks", event.getTasks());
 
         return "RouteGenerationPage";
+    }
+
+    private void applyTaskOrder(Event event, List<Task> orderedTasks) {
+
+        List<Task> normalized = new ArrayList<>();
+
+        for (int i = 0; i < orderedTasks.size(); i++) {
+
+            Task task = orderedTasks.get(i);
+            task.setSequenceNumber(i + 1);
+
+            normalized.add(task);
+        }
+
+        event.setTasks(normalized);
     }
 
     @GetMapping("/events/route/back")
@@ -665,10 +679,14 @@ public class EventController {
 
         Event event = eventRepository
                 .findByIdAndOrganizerId(id, userId)
-                .orElseThrow(() ->
-                        new RuntimeException("Event not found"));
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+
+        List<Registration> registrations = registrationRepository.findByEventById(id);
+
+        System.out.println(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" + registrations.size());
 
         model.addAttribute("event", event);
+        model.addAttribute("registrations", registrations);
 
         return "EventParticipantsListPage";
     }

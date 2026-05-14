@@ -3,282 +3,163 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Event Participants — OrientApp</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Participants</title>
 
     <link rel="stylesheet" href="/css/groups.css">
 
     <style>
 
-        .participants-page {
-            max-width: 1200px;
+        .page {
+            max-width: 1000px;
             margin: 0 auto;
         }
 
-        .event-info {
-            margin-bottom: 2rem;
-
-            padding: 1.5rem;
-
+        .participants-container {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
+            padding: 1.5rem;
         }
 
-        .event-title {
-            font-size: 2rem;
-            font-weight: 800;
-            margin-bottom: 0.5rem;
-        }
-
-        .event-description {
-            color: var(--muted);
-            line-height: 1.6;
-        }
-
-        .participants-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-            gap: 1.5rem;
+        .participant-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
         }
 
         .participant-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
 
-            padding: 1.5rem;
+            padding: 1rem 1.2rem;
+
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
 
             transition: 0.2s ease;
         }
 
         .participant-card:hover {
             border-color: var(--green);
-            transform: translateY(-3px);
-        }
-
-        .participant-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            margin-bottom: 1rem;
-        }
-
-        .participant-name {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--text);
-        }
-
-        .leader-badge {
-            background: rgba(34, 197, 94, 0.15);
-            color: var(--green);
-
-            padding: 0.3rem 0.7rem;
-
-            border-radius: 999px;
-
-            font-size: 0.75rem;
-            font-weight: 700;
+            background: rgba(34, 197, 94, 0.06);
         }
 
         .participant-info {
             display: flex;
             flex-direction: column;
-            gap: 0.75rem;
+            gap: 0.25rem;
         }
 
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            padding-bottom: 0.5rem;
-
-            border-bottom: 1px solid var(--border);
-        }
-
-        .info-label {
-            color: var(--muted);
-            font-size: 0.9rem;
-        }
-
-        .info-value {
-            font-weight: 600;
+        .participant-name {
+            font-weight: 700;
             color: var(--text);
         }
 
-        .empty-state {
-            padding: 4rem 2rem;
-            text-align: center;
-
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-
+        .participant-email {
+            font-size: 0.85rem;
             color: var(--muted);
         }
 
-        .actions {
-            margin-top: 2rem;
+        .group-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
 
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+
+            background: rgba(34, 197, 94, 0.12);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+        }
+
+        .group-badge.empty {
+            background: rgba(148, 163, 184, 0.12);
+            color: var(--muted);
+            border: 1px solid var(--border);
+        }
+
+        .actions {
+            margin-top: 1.5rem;
             display: flex;
             justify-content: flex-end;
         }
 
     </style>
-
 </head>
 
 <body>
 
 <nav class="topbar">
-
-    <a class="topbar-brand" href="#">
-        ⬡ OrientApp
-    </a>
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
 
     <div class="topbar-nav">
-
         <a href="/MainPage">Events</a>
-
-        <a href="/CreatedEventsPage">
-            Created Events
-        </a>
-
-        <a href="/ProfilePage">
-            Profile
-        </a>
-
-        <a href="/logout"
-           style="color: var(--red)">
-            Logout
-        </a>
-
+        <a href="/CreatedEventsPage">Created Events</a>
+        <a href="/ProfilePage">Profile</a>
+        <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
     </div>
-
 </nav>
 
-<main class="page-wrapper participants-page">
+<main class="page page-wrapper">
 
-    <!-- EVENT INFO -->
+    <div class="page-header">
+        <h1 class="page-title" th:text="${event.name}">
+            Event Participants
+        </h1>
 
-    <div class="event-info">
-
-        <div class="event-title"
-             th:text="${event.name}">
-            Event Name
-        </div>
-
-        <div class="event-description"
-             th:text="${event.description}">
-            Event Description
-        </div>
-
+        <p class="page-subtitle">
+            All registered participants (including those without a group)
+        </p>
     </div>
 
-    <!-- PARTICIPANTS -->
+    <div class="participants-container">
 
-    <div th:if="${#lists.isEmpty(event.groups)}"
-         class="empty-state">
+        <div class="participant-list">
 
-        No participants registered yet.
-
-    </div>
-
-    <div th:unless="${#lists.isEmpty(event.groups)}"
-         class="participants-grid">
-
-        <div class="participant-card"
-             th:each="group : ${event.groups}">
-
-            <div th:each="member : ${group.members}">
-
-                <div class="participant-top">
-
-                    <div class="participant-name"
-                         th:text="${member.participant.firstName + ' ' + member.participant.lastName}">
-                        Participant Name
-                    </div>
-
-                    <div class="leader-badge"
-                         th:if="${member.role.name() == 'leader'}">
-
-                        Leader
-
-                    </div>
-
-                </div>
+            <div th:each="reg : ${registrations}"
+                 class="participant-card">
 
                 <div class="participant-info">
 
-                    <div class="info-row">
-
-                        <div class="info-label">
-                            Group
-                        </div>
-
-                        <div class="info-value"
-                             th:text="'#' + ${group.groupNumber}">
-                            #1
-                        </div>
-
+                    <div class="participant-name"
+                         th:text="${reg.participant.firstName + ' ' + reg.participant.lastName}">
+                        John Doe
                     </div>
 
-                    <div class="info-row">
-
-                        <div class="info-label">
-                            Rating
-                        </div>
-
-                        <div class="info-value"
-                             th:text="${member.participant.rating}">
-                            4.5
-                        </div>
-
-                    </div>
-
-                    <div class="info-row">
-
-                        <div class="info-label">
-                            Role
-                        </div>
-
-                        <div class="info-value"
-                             th:text="${member.role}">
-                            participant
-                        </div>
-
+                    <div class="participant-email"
+                         th:text="${reg.participant.email}">
+                        email@example.com
                     </div>
 
                 </div>
 
-                <hr style="margin: 1.5rem 0; border-color: var(--border);">
+                <div th:if="${reg.group != null}"
+                     class="group-badge"
+                     th:text="${'Group ' + reg.group.groupNumber}">
+                    Group
+                </div>
+
+                <div th:if="${reg.group == null}"
+                     class="group-badge empty">
+                    No group
+                </div>
 
             </div>
 
         </div>
 
-    </div>
-
-    <!-- ACTIONS -->
-
-    <div class="actions">
-
-        <a href="/CreatedEventsPage"
-           class="btn btn-primary">
-
-            Back
-
-        </a>
+        <div class="actions">
+            <a href="/CreatedEventsPage" class="btn btn-primary">
+                Back
+            </a>
+        </div>
 
     </div>
 
 </main>
 
 </body>
-
 </html>
