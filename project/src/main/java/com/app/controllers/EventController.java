@@ -866,7 +866,7 @@ public class EventController {
         Event event = eventRepository.get(id, userId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
-        List<Registration> participants = registrationRepository.getAll(id);
+        List<Registration> participants = Participant.getAll(id);
 
         model.addAttribute("event", event);
         model.addAttribute("Participants", participants);
