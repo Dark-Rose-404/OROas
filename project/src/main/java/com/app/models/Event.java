@@ -31,14 +31,14 @@ public class Event {
     @Column(name = "end_address")
     private String endAddress;
 
-    @Column(name = "startCoordinateX")
+    @Column(name = "start_coordinate_x")
     private Double startCoordinateX;
-    @Column(name = "startCoordinateY")
+    @Column(name = "start_coordinate_y")
     private Double startCoordinateY;
 
-    @Column(name = "endCoordinateX")
+    @Column(name = "end_coordinate_x")
     private Double endCoordinateX;
-    @Column(name = "endCoordinateY")
+    @Column(name = "end_coordinate_y")
     private Double endCoordinateY;
 
     @Column(name = "status", nullable = false)
