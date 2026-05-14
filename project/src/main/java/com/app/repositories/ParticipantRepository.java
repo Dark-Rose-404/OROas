@@ -1,6 +1,7 @@
 package com.app.repositories;
 
 import com.app.models.Participant;
+import com.app.models.Registration;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,6 +11,9 @@ import java.util.List;
 
 @Repository
 public interface ParticipantRepository extends JpaRepository<Participant, Long> {
+
+    @Query("SELECT r FROM Registration r WHERE r.event.id = :eventId")
+    List<Registration> getAll(@Param("eventId") Long eventId);
 
     // All participants registered for a given event
     @Query("""

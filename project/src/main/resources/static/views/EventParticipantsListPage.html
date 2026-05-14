@@ -92,16 +92,7 @@
 
 <body>
 
-<nav class="topbar">
-    <a class="topbar-brand" href="#">⬡ OrientApp</a>
-
-    <div class="topbar-nav">
-        <a href="/MainPage">Events</a>
-        <a href="/CreatedEventsPage">Created Events</a>
-        <a href="/ProfilePage">Profile</a>
-        <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
-    </div>
-</nav>
+<nav th:replace="~{fragments/navbar :: header(activePage='manage_events')}"></nav>
 
 <main class="page page-wrapper">
 
@@ -119,7 +110,7 @@
 
         <div class="participant-list">
 
-            <div th:each="reg : ${registrations}"
+            <div th:each="reg : ${Participants}"
                  class="participant-card">
 
                 <div class="participant-info">

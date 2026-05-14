@@ -96,23 +96,7 @@
 
 <body>
 
-<nav class="topbar">
-
-    <a class="topbar-brand" href="#">
-        ⬡ OrientApp
-    </a>
-
-    <div class="topbar-nav">
-        <a href="/MainPage">Events</a>
-        <a href="/CreatedEventsPage">Created Events</a>
-        <a href="/events/create/new">Create Event</a>
-        <a href="/ProfilePage">Profile</a>
-        <a href="/logout" style="color: var(--red)">
-            Logout
-        </a>
-    </div>
-
-</nav>
+<nav th:replace="~{fragments/navbar :: header(activePage='manage_events')}"></nav>
 
 <main class="page-wrapper events-container">
 
@@ -199,7 +183,8 @@
                         </a>
 
                         <a class="btn btn-primary"
-                           th:href="@{'/events/' + ${event.id} + '/participants'}">
+                           style="cursor: pointer;"
+                           th:onclick="'openEventParticipantsPage(' + ${event.id} + ')'">
                             Participants
                         </a>
 
@@ -235,6 +220,10 @@
         });
 
         card.classList.toggle("active");
+    }
+
+    function openEventParticipantsPage(id) {
+        window.location.href = '/events/' + id + '/participants';
     }
 
 </script>

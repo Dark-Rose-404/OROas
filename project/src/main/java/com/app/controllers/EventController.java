@@ -45,6 +45,9 @@ public class EventController {
     @Autowired
     private RegistrationRepository registrationRepository;
 
+    @Autowired
+    private com.app.repositories.ParticipantRepository Participant;
+
     // ============================================================
     // HELPERS
     // ============================================================
@@ -78,38 +81,80 @@ public class EventController {
     // ============================================================
 
     @GetMapping("/EventInfoPage")
-    public String openEventInfoPage(HttpSession session) {
+    public String showEvent(@RequestParam Long eventId, Model model, HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
+        try {
+            EventDTO event = eventService.getEventById(eventId);
+            model.addAttribute("event", event);
+        } catch (RuntimeException e) {
+            model.addAttribute("event", null);
+            model.addAttribute("eventError", e.getMessage());
         }
 
         return "EventInfoPage";
     }
 
     @GetMapping("/RegisterToEventPage")
-    public String openRegisterToEventPage(HttpSession session) {
+    public String showRegistration(@RequestParam Long eventId, Model model, HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
+        try {
+            EventDTO event = eventService.getEventById(eventId);
+            model.addAttribute("event", event);
+        } catch (RuntimeException e) {
+            model.addAttribute("event", null);
+            model.addAttribute("eventError", e.getMessage());
         }
 
         return "RegisterToEventPage";
     }
 
-    @GetMapping("/RegisteredEventsPage")
-    public String openRegisteredEventsPage(HttpSession session) {
+    @GetMapping("/RegisterToEventPage/close")
+    public String closeRegistration(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
+        return "redirect:/MainPage";
+    }
+
+    @GetMapping("/RegisteredEventsPage")
+    public String showRegisteredEvents(HttpSession session, Model model) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+
+        Long userId = (Long) session.getAttribute("userId");
+        String userRole = (String) session.getAttribute("userRole");
+
+        List<EventDTO> registeredEvents = List.of();
+
+        if (userId != null && "participant".equalsIgnoreCase(userRole)) {
+            try {
+                registeredEvents = eventService.getRegisteredEvents(userId);
+            } catch (RuntimeException e) {
+                model.addAttribute("loadError", e.getMessage());
+            }
         }
 
+        model.addAttribute("registeredEvents", registeredEvents);
         return "RegisteredEventsPage";
     }
 
     // ============================================================
     // EVENT CREATION FLOW
     // ============================================================
+
+    @GetMapping("/EventCreatePage")
+    public String openEventCreatePage(HttpSession session) {
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
+        return "EventCreatePage";
+    }
+
+    @GetMapping("/GenerateEventSchedulePage")
+    public String openGenerateEventSchedulePage(HttpSession session) {
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
+        return "GenerateEventSchedulePage";
+    }
 
     @GetMapping("/events/create/new")
     public String openEventCreate(HttpSession session) {
@@ -279,16 +324,10 @@ public class EventController {
     }
 
     @PostMapping("/api/events/store-session-schedule")
-    public ResponseEntity<?> storeSessionSchedule(@RequestBody ScheduleRequest request,
-                                                  HttpSession session) {
-
-        Event event = getDraftEvent(session);
-
-        event.setStartDate(request.getStartDate());
-        event.setEndDate(request.getEndDate());
-
-        session.setAttribute("eventDraft", event);
-
+    @ResponseBody
+    public ResponseEntity<?> storeSessionSchedule(@RequestBody ScheduleRequest request, HttpSession session) {
+        session.setAttribute("tempEventStartDate", request.getStartDate());
+        session.setAttribute("tempEventEndDate", request.getEndDate());
         return ResponseEntity.ok().build();
     }
 
@@ -667,7 +706,7 @@ public class EventController {
     }
 
     @GetMapping("/events/{id}/participants")
-    public String openEventParticipantsPage(@PathVariable Long id,
+    public String openEventParticipants(@PathVariable Long id,
                                             HttpSession session,
                                             Model model) {
 
@@ -681,12 +720,12 @@ public class EventController {
                 .findByIdAndOrganizerId(id, userId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
-        List<Registration> registrations = registrationRepository.findByEventById(id);
+        List<Registration> Participants = Participant.getAll(id);
 
-        System.out.println(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" + registrations.size());
+        System.out.println(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" + Participants.size());
 
         model.addAttribute("event", event);
-        model.addAttribute("registrations", registrations);
+        model.addAttribute("Participants", Participants);
 
         return "EventParticipantsListPage";
     }

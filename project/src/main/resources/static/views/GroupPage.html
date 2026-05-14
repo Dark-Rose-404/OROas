@@ -11,15 +11,7 @@
 <body>
 
   <!-- ── Top navigation ─────────────────────────────────────── -->
-  <nav class="topbar">
-    <a class="topbar-brand" href="#">⬡ OrientApp</a>
-    <div class="topbar-nav">
-      <a href="/MainPage">Events</a>
-      <a href="/GroupPage" class="active">Groups</a>
-      <a href="/ProfilePage">Profile</a>
-      <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
-    </div>
-  </nav>
+  <nav th:replace="~{fragments/navbar :: header(activePage='groups')}"></nav>
 
   <!-- ── Page ───────────────────────────────────────────────── -->
   <main class="page-wrapper">
