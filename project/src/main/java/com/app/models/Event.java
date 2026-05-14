@@ -13,7 +13,7 @@ public class Event {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "name", nullable = false)
+    @Column(name = "name")
     private String name;
 
     @Column(name = "description", columnDefinition = "TEXT")
@@ -51,6 +51,14 @@ public class Event {
         not_started, started, finished, cancelled
     }
 
+    @ManyToMany
+    @JoinTable(
+            name = "event_tasks",
+            joinColumns = @JoinColumn(name = "event_id"),
+            inverseJoinColumns = @JoinColumn(name = "task_id")
+    )
+    private List<Task> tasks;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -83,5 +91,13 @@ public class Event {
 
     public List<Group> getGroups() { return groups; }
     public void setGroups(List<Group> groups) { this.groups = groups; }
+
+    public List<Task> getTasks() {
+        return tasks;
+    }
+
+    public void setTasks(List<Task> tasks){
+        this.tasks = tasks;
+    }
 
 }

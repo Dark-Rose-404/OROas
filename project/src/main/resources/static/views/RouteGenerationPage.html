@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Route Generation</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        #map {
+            height: 500px;
+            width: 100%;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+
+        #taskList {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .task-card {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fafafa;
+            cursor: grab;
+        }
+
+        .task-card.dragging {
+            opacity: 0.5;
+        }
+
+        .step-number {
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1f7f35;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1 th:text="${event.name}">Event Route</h1>
+
+<!-- MAP -->
+<div id="map"></div>
+
+<!-- FORM -->
+<form id="routeForm"
+      th:action="@{/events/route/update-order}"
+      method="post"
+      onsubmit="syncTaskOrder()">
+
+    <!-- THIS WILL BE FILLED BY JS -->
+    <div id="hiddenInputs"></div>
+
+    <div id="taskList">
+
+        <div th:each="task : ${event.tasks}"
+             class="task-card"
+             draggable="true"
+             th:attr="data-id=${task.id}, data-lat=${task.coordinateX}, data-lng=${task.coordinateY}">
+
+            <div class="step-number">
+                Step [[${task.sequenceNumber}]]
+            </div>
+
+            <strong>Task #[[${task.number}]]</strong>
+
+            <div>[[${task.description}]]</div>
+        </div>
+
+    </div>
+
+    <button type="submit">
+        Save Route Order
+    </button>
+</form>
+
+<a href="/events/route/back">Finish</a>
+
+<!-- GOOGLE MAPS -->
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA"></script>
+
+<script th:inline="javascript">
+
+    let map;
+    let directionsService;
+    let directionsRenderer;
+    let markers = [];
+
+    function initMap(routePoints) {
+
+        if (!routePoints || routePoints.length === 0) {
+            console.warn("No route points");
+            return;
+        }
+
+        map = new google.maps.Map(document.getElementById("map"), {
+            zoom: 13,
+            center: routePoints[0]
+        });
+
+        directionsService = new google.maps.DirectionsService();
+
+        directionsRenderer = new google.maps.DirectionsRenderer({
+            suppressMarkers: true,
+            polylineOptions: {
+                strokeColor: "#2563eb",
+                strokeWeight: 5
+            }
+        });
+
+        directionsRenderer.setMap(map);
+
+        drawRoute(routePoints);
+    }
+
+    function clearMarkers() {
+        markers.forEach(m => m.setMap(null));
+        markers = [];
+    }
+
+    function drawRoute(routePoints) {
+
+        if (routePoints.length < 2) return;
+
+        clearMarkers();
+
+        const request = {
+            origin: routePoints[0],
+            destination: routePoints[routePoints.length - 1],
+            waypoints: routePoints.slice(1, -1).map(p => ({
+                location: new google.maps.LatLng(p.lat, p.lng),
+                stopover: true
+            })),
+            travelMode: google.maps.TravelMode.WALKING,
+            optimizeWaypoints: false
+        };
+
+        directionsService.route(request, (result, status) => {
+            if (status === "OK") {
+                directionsRenderer.setDirections(result);
+            } else {
+                console.error("Directions failed:", status);
+            }
+        });
+
+        routePoints.forEach((p, index) => {
+            const marker = new google.maps.Marker({
+                position: p,
+                map: map,
+                label: {
+                    text: String(index + 1),
+                    color: "white"
+                },
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 12,
+                    fillColor: "#2563eb",
+                    fillOpacity: 1,
+                    strokeWeight: 2,
+                    strokeColor: "#ffffff"
+                }
+            });
+
+            markers.push(marker);
+        });
+    }
+
+    // ✅ SAFE DATA INJECTION (NO THYMELEAF LOOPS IN JS)
+    const routePointsRaw = /*[[${event.tasks}]]*/ [];
+
+    window.onload = () => {
+
+        const routePoints = routePointsRaw
+            .filter(t => t.coordinateX != null && t.coordinateY != null)
+            .map(t => ({
+                lat: Number(t.coordinateX),
+                lng: Number(t.coordinateY)
+            }));
+
+        initMap(routePoints);
+    };
+
+    // =========================
+    // DRAG & DROP FIX
+    // =========================
+
+    const list = document.getElementById("taskList");
+
+    let dragged = null;
+
+    document.querySelectorAll(".task-card").forEach(card => {
+
+        card.addEventListener("dragstart", () => {
+            dragged = card;
+            card.classList.add("dragging");
+        });
+
+        card.addEventListener("dragend", () => {
+            card.classList.remove("dragging");
+            dragged = null;
+        });
+
+        card.addEventListener("dragover", (e) => {
+            e.preventDefault();
+
+            const after = getAfterElement(list, e.clientY);
+
+            if (!after) {
+                list.appendChild(dragged);
+            } else {
+                list.insertBefore(dragged, after);
+            }
+        });
+    });
+
+    function getAfterElement(container, y) {
+
+        const items = [...container.querySelectorAll(".task-card:not(.dragging)")];
+
+        return items.reduce((closest, child) => {
+
+            const box = child.getBoundingClientRect();
+            const offset = y - box.top - box.height / 2;
+
+            if (offset < 0 && offset > closest.offset) {
+                return { offset, element: child };
+            } else {
+                return closest;
+            }
+
+        }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    // =========================
+    // IMPORTANT: FIX ORDER SUBMIT
+    // =========================
+
+    function syncTaskOrder() {
+
+        const hidden = document.getElementById("hiddenInputs");
+        hidden.innerHTML = "";
+
+        document.querySelectorAll(".task-card").forEach(card => {
+
+            const id = card.dataset.id;
+
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "taskIds";
+            input.value = id;
+
+            hidden.appendChild(input);
+        });
+    }
+
+</script>
+
+</body>
+</html>

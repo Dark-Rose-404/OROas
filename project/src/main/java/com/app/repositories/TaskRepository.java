@@ -38,4 +38,11 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     FROM event_tasks et
     """, nativeQuery = true)
     Set<Long> findTaskIdsAssignedToEvents();
+
+    @Query("""
+    SELECT t
+    FROM Task t
+    WHERE t.events IS EMPTY
+""")
+    List<Task> getUnused();
 }

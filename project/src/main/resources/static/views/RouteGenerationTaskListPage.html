@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Generate Route</title>
+
+    <style>
+
+        body {
+            font-family: Arial;
+            margin: 40px;
+        }
+
+        .task-box {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+<h1>Select Tasks for Route</h1>
+
+<h3 th:text="${event.name}"></h3>
+
+<form th:action="@{/events/route/generate}" method="post">
+
+    <div th:each="task : ${tasks}" class="task-card">
+
+        <label>
+
+            <input type="checkbox"
+                   name="taskIds"
+                   th:value="${task.id}">
+
+            <strong th:text="'Task ' + ${task.number}"></strong>
+
+        </label>
+
+    </div>
+
+    <button type="submit">
+        Generate Route
+    </button>
+
+</form>
+
+</body>
+</html>

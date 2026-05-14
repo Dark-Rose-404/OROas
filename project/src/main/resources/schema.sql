@@ -126,7 +126,7 @@ CREATE TABLE task_completions (
 -- ------------------------------------------------------------
 CREATE TABLE events (
     id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name          VARCHAR(255)    NOT NULL,
+    name          VARCHAR(255),
     description   TEXT,
     start_date    DATE,
     end_date      DATE,
