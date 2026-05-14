@@ -114,10 +114,12 @@
                     <div style="margin-top:10px;">
                         ${!status.arrived
                 ? `<button class="btn btn-primary btn-sm" onclick="markArrival(${groupId}, ${task.id})">Mark Arrival</button>`
-                : status.completed
-                    ? `<span style="color:var(--green)">✓ Task Completed</span>`
+                : status.departed
+                    ? status.completed
+                        ? `<span style="color:var(--green)">✓ Task Completed</span>`
+                        : `<span style="color:var(--red, #e05555)">✗ Task Failed</span>`
                     : `<button class="btn btn-primary btn-sm" onclick="updateStatus(${groupId}, ${task.id}, true)">Mark Completed</button>
-                                   <button class="btn btn-danger btn-sm" onclick="updateStatus(${groupId}, ${task.id}, false)">Mark Failed</button>`
+           <button class="btn btn-danger btn-sm" onclick="updateStatus(${groupId}, ${task.id}, false)">Mark Failed</button>`
             }
                     </div>
                 </div>

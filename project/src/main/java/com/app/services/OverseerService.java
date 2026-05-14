@@ -142,11 +142,7 @@ public class OverseerService {
 
         // 2. Logic for "Pakeisti būseną"
         completion.setCompleted(completed); // Step: "atlikta" vs "neatlikta"
-
-        if (completed) {
-            // Step: "Išsaugoti išvykimo laiką"
-            completion.setDepartureDate(LocalDate.now());
-        }
+        completion.setDepartureDate(LocalDate.now());
 
         taskCompletionRepository.save(completion);
     }

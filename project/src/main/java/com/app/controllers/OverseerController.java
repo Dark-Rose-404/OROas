@@ -188,9 +188,11 @@ public class OverseerController {
         if (status == null) return ResponseEntity.noContent().build();
 
         return ResponseEntity.ok(Map.of(
-                "completed", status.isCompleted(),
-                "arrived", status.getArrivalDate() != null,
-                "arrivalDate", status.getArrivalDate() != null ? status.getArrivalDate().toString() : ""
+                "completed",     status.isCompleted(),
+                "arrived",       status.getArrivalDate() != null,
+                "departed",      status.getDepartureDate() != null,   // ← add this
+                "arrivalDate",   status.getArrivalDate()  != null ? status.getArrivalDate().toString()   : "",
+                "departureDate", status.getDepartureDate() != null ? status.getDepartureDate().toString() : ""
         ));
     }
 
