@@ -312,5 +312,99 @@ INSERT INTO tasks (id, number, description, category, difficulty, points, addres
 (4, 4, 'Creative team photo task', 'creative', 1.0, 5, 'Cathedral Square', '54.6853', '25.2878', 4, 6, 7),
 (5, 5, 'Physical checkpoint activity', 'physical', 2.5, 25, 'Bernardine Garden', '54.6828', '25.2923', 5, 6, NULL);
 
+
+INSERT INTO eventdb.users (first_name, last_name, email, password, date_of_birth, gender,
+                           registration_date, user_type)
+VALUES ('Barbora', 'Radvilaitė', 'barbra@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2024-05-14', null, DEFAULT, 'organizer');
+
+INSERT INTO eventdb.organizers (id, rating)
+VALUES (10, 5);
+
+INSERT INTO eventdb.events (name, description, start_date, end_date, start_address, end_address, status, thumbnail,
+                            organizer_id)
+VALUES ('Grupinis TWO', 'porose', '2026-05-24', '2026-05-24', null, null, 'not_started', null, 10);
+
+
+
+
+
+INSERT INTO eventdb.users (first_name, last_name, phone_number, email, password, date_of_birth, gender,
+                           registration_date, user_type)
+VALUES ('Tomato', 'Soup', null, 'tomato@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2024-05-16', null, DEFAULT, 'supervisor'),
+       ('Potato', 'Soup', null, 'potato@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2024-05-18', null, DEFAULT, 'supervisor');
+
+INSERT INTO eventdb.supervisors (id)
+VALUES (11),
+       (12);
+
+
+
+
+
+INSERT INTO eventdb.users (first_name, last_name, phone_number, email, password, date_of_birth, gender,
+                           registration_date, user_type)
+VALUES ('Person', '13', null, 'person13@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2010-05-12', null, DEFAULT, 'participant'),
+       ('Person', '14', null, 'person14@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2010-05-12', null, DEFAULT, 'participant'),
+       ('Person', '15', null, 'person15@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2010-05-12', null, DEFAULT, 'participant'),
+       ('Person', '16', null, 'person16@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2010-05-12', null, DEFAULT, 'participant'),
+       ('Person', '17', null, 'person17@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2010-05-12', null, DEFAULT, 'participant'),
+       ('Person', '18', null, 'person18@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4X.7Aw9WBjHPZWb5Ze4Tk0toYRgYdn.RW.',
+        '2010-05-12', null, DEFAULT, 'participant');
+
+
+
+
+
+INSERT INTO eventdb.tasks (number, description, category, difficulty, points, address, coordinate_x, coordinate_y,
+                           sequence_number, creator_id, supervisor_id)
+VALUES (1, 'pirma', 'logical', 2, 25, null, null, null, 1, 10, 11),
+       (2, 'antra', 'logical', 2, 25, null, null, null, 2, 10, 12),
+       (3, 'trecia', 'logical', 2, 25, null, null, null, 3, 10, null),
+       (4, 'ketvirta', 'logical', 2, 25, null, null, null, 4, 10, null);
+
+INSERT INTO eventdb.event_tasks (event_id, task_id)
+VALUES (6, 6),
+       (6, 7),
+       (6, 8),
+       (6, 9);
+
+
+INSERT INTO eventdb.participants (id, address, rating)
+VALUES (13, null, 5),
+       (14, null, 4),
+       (15, null, 3.5),
+       (16, null, 1),
+       (17, null, 3),
+       (18, null, 2.5);
+
+
+INSERT INTO eventdb.registrations (date, participant_id, event_id, group_id)
+VALUES (DEFAULT, 13, 6, null),
+       (DEFAULT, 14, 6, null),
+       (DEFAULT, 15, 6, null),
+       (DEFAULT, 16, 6, null),
+       (DEFAULT, 17, 6, null),
+       (DEFAULT, 18, 6, null);
+
+
+INSERT INTO eventdb.reviews (title, detailed_text, rating, recipient_participant_id, recipient_organizer_id, author_id)
+VALUES ('Good teammate', 'Good teammate', 5, 13, null, 14);
+
+
+
+
+
+
+
+
+
 SET FOREIGN_KEY_CHECKS = 1;
 

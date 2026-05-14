@@ -12,7 +12,11 @@ import java.util.List;
 public interface GroupRepository extends JpaRepository<Group, Long> {
 
     // Find all groups where a participant is a member
-    @Query("SELECT DISTINCT gm.group FROM GroupMember gm WHERE gm.participant.id = :participantId")
+    @Query("""
+        SELECT g FROM Group g 
+        JOIN g.members gm 
+        WHERE gm.participant.id = :participantId
+    """)
     List<Group> findGroupsByParticipantId(@Param("participantId") Long participantId);
 
     // Find all groups for a specific event

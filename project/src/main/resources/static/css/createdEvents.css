@@ -1,0 +1,169 @@
+/* ============================================================
+   Event Management — Created Events Module
+   Extends: groups.css
+   ============================================================ */
+
+/* ── Layout ─────────────────────────────────────────────────── */
+.events-container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.events-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+}
+
+/* ── Event Card ─────────────────────────────────────────────── */
+.event-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color var(--transition), transform var(--transition);
+    display: flex;
+    flex-direction: column;
+}
+
+.event-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--green);
+}
+
+.event-card.active {
+    border-color: var(--green);
+    box-shadow: var(--shadow);
+}
+
+.event-image {
+    height: 180px;
+    width: 100%;
+    object-fit: cover;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+}
+
+.event-content {
+    padding: 1.25rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.event-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+}
+
+.event-description {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-bottom: 1.25rem;
+    /* Multi-line truncation */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.event-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.event-meta strong {
+    color: var(--text);
+    font-weight: 600;
+    margin-right: 0.25rem;
+}
+
+/* ── Expandable Details ─────────────────────────────────────── */
+.event-details {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    display: none;
+    animation: fadeUp 0.3s ease both;
+}
+
+.event-details ul {
+    padding-left: 1.5rem; /* Moves bullets away from the left edge */
+    margin-bottom: 1.5rem;
+}
+
+.event-details li {
+    margin-bottom: 0.5rem;
+    color: var(--text-muted);
+}
+
+.event-card.active .event-details {
+    display: block;
+}
+
+/* ── Action Buttons (Two-Row Flex) ────────────────────────── */
+.actions {
+    margin-top: 1.25rem;
+    display: flex;
+    flex-wrap: wrap; /* Allows wrapping to 2nd row */
+    gap: 0.75rem;
+}
+
+.actions .btn {
+    flex: 1 1 calc(33.333% - 0.75rem); /* Tries to fit 3 per row */
+    min-width: 100px;
+    justify-content: center;
+}
+
+/* ── Group Generation Section ────────────────────────────── */
+.generation-controls {
+    width: 100%;
+    margin-top: 1.25rem;
+    padding: 1rem 0.5rem 0;
+    padding-top: 1.25rem;
+    border-top: 1px dashed var(--border);
+}
+
+.generation-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+    display: block;
+}
+
+.input-group {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.input-group input {
+    flex: 1;
+    min-width: 0; /* Important for flex items */
+}
+
+.btn-generate {
+    flex: 1.5 !important; /* Make generate button slightly wider */
+}
+
+/* ── Responsive ────────────────────────────────────────────── */
+@media (max-width: 480px) {
+    .actions .btn {
+        flex: 1 1 100%; /* Stack buttons on very small screens */
+    }
+
+    .input-group {
+        flex-direction: column;
+    }
+}

@@ -89,7 +89,7 @@
 
   <script>
     const API = '/api/groups';
-    const ME_ID = 1;
+    const ME_ID = /*[[${userId}]]*/ 1;
     const params = new URLSearchParams(window.location.search);
     const RECIPIENT_ID = parseInt(params.get('participantId'));
     const GROUP_ID = parseInt(params.get('groupId'));

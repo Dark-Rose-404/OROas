@@ -68,22 +68,22 @@
   <!-- ── Toast container ────────────────────────────────────── -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script>
-    // ── Config ────────────────────────────────────────────────
-    const API = '/api/groups';
-    // In a real app this comes from session/JWT. Using 1 as demo.
-    const ME_ID = 1;
+  <script th:inline="javascript">
+    // The /*[[...]]*/ syntax tells Thymeleaf to replace the value
+    // The '1' at the end is just a fallback for local testing
+    const ME_ID = /*[[${userId}]]*/ 1;
 
+    const API = '/api/groups';
     let pendingDeleteId = null;
 
-    // ── Init ──────────────────────────────────────────────────
     document.addEventListener('DOMContentLoaded', loadGroups);
 
     async function loadGroups() {
       try {
-        // 2. Add the required participantId parameter we discussed earlier
+        // This fetch now uses the dynamic ID from the session
         const res = await fetch(`${API}?participantId=${ME_ID}`);
         const data = await res.json();
+
         if (!res.ok) throw new Error(data.error);
         renderGroups(data);
       } catch (e) {

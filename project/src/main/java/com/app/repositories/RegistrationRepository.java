@@ -32,4 +32,19 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     // All registrations for a group
     List<Registration> findByGroupId(Long groupId);
+
+    /**
+     * Finds the average completion time across all past events for a participant.
+     * This matches the "Gauti dalyvio užduočių atlikimo trukmės vidurkį" logic
+     * in the activity diagram.
+     */
+    @Query("""
+        SELECT AVG(tc.duration) 
+        FROM GroupMember gm
+        JOIN gm.group g
+        JOIN g.taskCompletions tc
+        WHERE gm.participant.id = :participantId
+          AND tc.completed = true
+    """)
+    Optional<Double> findAverageCompletionTimeByParticipant(@Param("participantId") Long participantId);
 }

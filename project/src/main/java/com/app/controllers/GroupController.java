@@ -32,33 +32,68 @@ public class GroupController {
     // VIEW ROUTES
     // ============================================================
 
+    private boolean isParticipant(HttpSession session) {
+        return "participant".equalsIgnoreCase((String) session.getAttribute("userRole"));
+    }
+
+//    @GetMapping("/GroupPage")
+//    public String openGroupsPage(HttpSession session, Model model) {
+//        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+//        if (!isParticipant(session)) return "redirect:/MainPage"; // Redirect if not a participant
+//
+//        model.addAttribute("userId", session.getAttribute("userId")); // Pass actual session ID
+//        return "GroupPage";
+//    }
     @GetMapping("/GroupPage")
-    public String openGroupsPage(HttpSession session) {
+    public String openGroupsPage(HttpSession session, Model model) {
+        // 1. Safety check
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
+
+        // 2. Role check (ensure only participants can see this)
+        String role = (String) session.getAttribute("userRole");
+        if (!"participant".equalsIgnoreCase(role)) return "redirect:/MainPage";
+
+        // 3. CRITICAL: Pass the session ID to the HTML page
+        Long currentUserId = (Long) session.getAttribute("userId");
+        model.addAttribute("userId", currentUserId);
+
         return "GroupPage";
     }
 
     @GetMapping("/GroupCreatePage")
-    public String openGroupCreatePage(HttpSession session) {
+    public String openGroupCreatePage(HttpSession session, Model model) {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        if (!isParticipant(session)) return "redirect:/MainPage";
+
+        model.addAttribute("userId", session.getAttribute("userId"));
         return "GroupCreatePage";
     }
 
+
     @GetMapping("/GroupEditPage")
-    public String openGroupEditPage(HttpSession session) {
+    public String openGroupEditPage(HttpSession session, Model model) {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        if (!isParticipant(session)) return "redirect:/MainPage";
+
+        model.addAttribute("userId", session.getAttribute("userId"));
         return "GroupEditPage";
     }
 
     @GetMapping("/GroupMemberList")
-    public String openGroupMembersPage(HttpSession session) {
+    public String openGroupMembersPage(HttpSession session, Model model) {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        if (!isParticipant(session)) return "redirect:/MainPage";
+
+        model.addAttribute("userId", session.getAttribute("userId"));
         return "GroupMemberList";
     }
 
     @GetMapping("/ReviewPage")
-    public String openReviewPage(HttpSession session) {
+    public String openReviewPage(HttpSession session, Model model) {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
+        if (!isParticipant(session)) return "redirect:/MainPage";
+
+        model.addAttribute("userId", session.getAttribute("userId"));
         return "ReviewPage";
     }
 
@@ -153,5 +188,23 @@ public class GroupController {
     @ResponseBody
     public ResponseEntity<List<GroupMemberDTO>> getEventParticipants(@PathVariable Long eventId) {
         return ResponseEntity.ok(groupService.getEventParticipants(eventId));
+    }
+
+    @PostMapping("/api/events/{eventId}/generate-groups")
+    @ResponseBody
+    public ResponseEntity<?> generateGroups(@PathVariable Long eventId,
+                                            @RequestParam int groupSize,
+                                            HttpSession session) {
+        if (!isAuthenticated(session)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+
+        try {
+            // This method in your service should implement the logic in image_9fda7c.png
+            groupService.generateGroupsByExperience(eventId, groupSize);
+            return ResponseEntity.ok(Map.of("message", "Groups successfully generated"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }

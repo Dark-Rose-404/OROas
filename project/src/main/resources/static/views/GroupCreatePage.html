@@ -70,7 +70,7 @@
 
   <script>
     const API = '/api/groups';
-    const ME_ID = 1; // from session in real app
+    const ME_ID = /*[[${userId}]]*/ 1;
 
     document.addEventListener('DOMContentLoaded', loadEvents);
 

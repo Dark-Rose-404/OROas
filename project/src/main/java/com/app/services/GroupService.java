@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -228,4 +229,70 @@ public class GroupService {
         dto.setRole(gm.getRole().name());
         return dto;
     }
+
+    @Transactional
+    public void generateGroupsByExperience(Long eventId, int groupSize) {
+        // 1. Get event and participants without groups (Step 3-4 in Sequence Diagram)
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+
+        List<Participant> participants = participantRepository.findWithoutGroupByEventId(eventId);
+        if (participants.isEmpty()) return;
+
+        // 2. Calculate experience score for each participant (Activity loop)
+        // Formula: (Rating * k1) + (Avg_Completion_Time * k2)
+        List<ParticipantExperience> pExpList = participants.stream()
+                .map(p -> calculateExperience(p))
+                .sorted((a, b) -> Double.compare(b.score, a.score)) // Sort descending (Step 23)
+                .collect(Collectors.toList());
+
+        // 3. Calculate number of groups (Step 24)
+        int numGroups = (int) Math.ceil((double) participants.size() / groupSize);
+        List<Group> newGroups = new ArrayList<>();
+
+        // 4. Create the group entities (Step 25)
+        int startNumber = groupRepository.findMaxGroupNumberByEventId(eventId) + 1;
+        for (int i = 0; i < numGroups; i++) {
+            Group g = new Group();
+            g.setEvent(event);
+            g.setGroupNumber(startNumber + i);
+            newGroups.add(groupRepository.save(g));
+        }
+
+        // 5. Assign participants to groups in a circle (Activity: "Grupės eina ratu")
+        for (int i = 0; i < pExpList.size(); i++) {
+            Group targetGroup = newGroups.get(i % numGroups);
+            Participant p = pExpList.get(i).participant;
+
+            GroupMember gm = new GroupMember();
+            gm.setGroup(targetGroup);
+            gm.setParticipant(p);
+
+            // First person in each group (step 28)
+            gm.setRole(GroupMember.MemberRole.participant);
+            groupMemberRepository.save(gm);
+        }
+    }
+
+    private ParticipantExperience calculateExperience(Participant p) {
+        // Matches Activity Diagram logic for experience calculation
+        double k1 = 0.6; // Rating weight
+        double k2 = 0.4; // Time weight
+
+        // Step 5-18: Get past event data and task completion times
+        // This is a simplified version; in a full DB you'd query TaskCompletion records
+        double avgTimeScore = registrationRepository.findAverageCompletionTimeByParticipant(p.getId()).orElse(0.0);
+        double rating = p.getRating() != null ? p.getRating() : 0.0;
+
+        double totalScore = (rating * k1) + (avgTimeScore * k2);
+        return new ParticipantExperience(p, totalScore);
+    }
+
+    // Inner helper class
+    private static class ParticipantExperience {
+        Participant participant;
+        double score;
+        ParticipantExperience(Participant p, double s) { this.participant = p; this.score = s; }
+    }
+
 }
