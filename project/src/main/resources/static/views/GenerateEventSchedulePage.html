@@ -6,73 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generate Schedule — Event Management</title>
   <link rel="stylesheet" href="../css/groups.css">
-  <style>
-    .generation-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 1.5rem;
-      margin-bottom: 2rem;
-    }
-
-    .result-card {
-      background: var(--surface-2);
-      border: 2px solid var(--green);
-      border-radius: var(--radius-lg);
-      padding: 1.5rem;
-      margin-top: 2rem;
-      animation: fadeIn 0.5s ease;
-    }
-
-    .best-schedule-title {
-      color: var(--green);
-      font-family: 'Syne', sans-serif;
-      font-weight: 700;
-      margin-bottom: 1rem;
-    }
-
-    .schedule-details {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 1rem;
-    }
-
-    .day-info {
-      background: var(--surface);
-      padding: 1rem;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-    }
-
-    .score-badge {
-      display: inline-block;
-      padding: 0.2rem 0.5rem;
-      background: var(--green);
-      color: white;
-      border-radius: 99px;
-      font-size: 0.8rem;
-      font-weight: 700;
-    }
-
-    .form-group {
-      margin-bottom: 1rem;
-    }
-
-    .form-group label {
-      display: block;
-      margin-bottom: 0.3rem;
-      font-weight: 600;
-    }
-
-    .form-group input {
-      width: 100%;
-      padding: 0.5rem;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-    }
-  </style>
+  <link rel="stylesheet" href="../css/generateSchedule.css">
 </head>
 
 <body>
@@ -234,7 +168,7 @@
       const bestEndDate = document.getElementById('updateEndDate').value;
 
       // GenerateEventsSchedulePage - saveSchedule() - EventController
-      // Store in session via API
+      // Store in session
       try {
         await fetch('/api/events/store-session-schedule', {
           method: 'POST',

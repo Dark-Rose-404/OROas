@@ -65,8 +65,8 @@ public class EventService {
     // 5. CHECK IF PARTICIPANT IS FREE ON THE EVENT'S START DATE
     //
     // Called by UserController.checkUserOccupancy() — matches the sequence:
-    //   :UserController → :Participant: checkUserOccupancy()
-    //   :Participant    → :UserController: occupancy
+    // :UserController → :Participant: checkUserOccupancy()
+    // :Participant → :UserController: occupancy
     //
     // Returns true if the participant has no other event on that day,
     // and the event itself is registerable.
@@ -104,8 +104,8 @@ public class EventService {
     // 6. REGISTER PARTICIPANT TO EVENT
     //
     // Called by UserController.participatesInEvent() — matches the sequence:
-    //   :UserController → :Participant: participatesInEvent()
-    //   :Participant    → :UserController: participation
+    // :UserController → :Participant: participatesInEvent()
+    // :Participant → :UserController: participation
     //
     // At this point occupancy has already been verified by isParticipantFree().
     // ----------------------------------------------------------------
@@ -167,9 +167,9 @@ public class EventService {
         java.time.LocalDate end = request.getEndDate();
         int n = request.getDuration() != null ? request.getDuration() : 1;
 
-        // getUsers() - Participant(entity) -> reply users
+        // getUsers()
         List<Participant> participants = participantRepository.findAll();
-        // getEvents() - Event(entity) -> reply Events
+        // getEvents()
         List<Event> allEvents = eventRepository.findAll();
 
         List<com.app.dto.ScheduleResponse.DayScore> dayScores = new java.util.ArrayList<>();
@@ -178,10 +178,11 @@ public class EventService {
         while (!current.isAfter(end)) {
             int score = 0;
 
-            // checkIfUserIsFreeThisDay()
+            // Loop(AllUsers)
             for (Participant p : participants) {
                 boolean isFree = false;
-                // getUsersDays() - Day(entity) -> reply user days
+                // getUsersDays()
+                // checkIfUserIsFreeThisDay()
                 if (p.getFreeDays() != null) {
                     for (FreeDay fd : p.getFreeDays()) {
                         if (fd.getDate().equals(current)) {
