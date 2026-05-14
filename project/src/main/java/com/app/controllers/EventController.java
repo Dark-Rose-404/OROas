@@ -45,6 +45,9 @@ public class EventController {
     @Autowired
     private RegistrationRepository registrationRepository;
 
+    @Autowired
+    private com.app.repositories.GroupMemberRepository groupMemberRepository;
+
     private record RoutePoint(
             Double x,
             Double y
@@ -867,6 +870,16 @@ public class EventController {
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
         List<Registration> participants = Participant.getAll(id);
+
+        for (Registration reg : participants) {
+            if (reg.getGroup() == null) {
+                groupMemberRepository.findByParticipantIdAndEventId(reg.getParticipant().getId(), id)
+                        .ifPresent(gm -> {
+                            reg.setGroup(gm.getGroup());
+                            registrationRepository.save(reg);
+                        });
+            }
+        }
 
         model.addAttribute("event", event);
         model.addAttribute("Participants", participants);

@@ -86,6 +86,8 @@ public class GroupService {
             gm.setParticipant(member);
             gm.setRole(GroupMember.MemberRole.participant);
             groupMemberRepository.save(gm);
+
+            updateParticipantRegistrationGroup(memberId, eventId, group);
         }
 
         // Save registration record for group
@@ -118,7 +120,10 @@ public class GroupService {
                 throw new IllegalStateException("Cannot remove the group leader.");
             }
             groupMemberRepository.findByGroupIdAndParticipantId(groupId, memberId)
-                    .ifPresent(gm -> groupMemberRepository.delete(gm));
+                    .ifPresent(gm -> {
+                        groupMemberRepository.delete(gm);
+                        updateParticipantRegistrationGroup(memberId, group.getEvent().getId(), null);
+                    });
         }
 
         // Add members
@@ -135,6 +140,8 @@ public class GroupService {
             gm.setParticipant(member);
             gm.setRole(GroupMember.MemberRole.participant);
             groupMemberRepository.save(gm);
+
+            updateParticipantRegistrationGroup(memberId, event.getId(), group);
         }
 
         return toDTO(groupRepository.findById(groupId).orElseThrow(), leaderId);
@@ -271,7 +278,17 @@ public class GroupService {
             // First person in each group (step 28)
             gm.setRole(GroupMember.MemberRole.participant);
             groupMemberRepository.save(gm);
+
+            updateParticipantRegistrationGroup(p.getId(), eventId, targetGroup);
         }
+    }
+
+    private void updateParticipantRegistrationGroup(Long participantId, Long eventId, Group group) {
+        registrationRepository.findByParticipantIdAndEventId(participantId, eventId)
+                .ifPresent(reg -> {
+                    reg.setGroup(group);
+                    registrationRepository.save(reg);
+                });
     }
 
     private ParticipantExperience calculateExperience(Participant p) {

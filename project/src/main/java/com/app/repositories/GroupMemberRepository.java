@@ -26,6 +26,10 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
     boolean existsByParticipantIdAndEventId(@Param("participantId") Long participantId,
                                              @Param("eventId") Long eventId);
 
+    @Query("SELECT gm FROM GroupMember gm WHERE gm.participant.id = :participantId AND gm.group.event.id = :eventId")
+    Optional<GroupMember> findByParticipantIdAndEventId(@Param("participantId") Long participantId,
+                                                        @Param("eventId") Long eventId);
+
     @Query("SELECT CASE WHEN COUNT(gm) > 0 THEN true ELSE false END " +
             "FROM GroupMember gm WHERE gm.group.id IN (" +
             "  SELECT gm2.group.id FROM GroupMember gm2 WHERE gm2.participant.id = :authorId" +
