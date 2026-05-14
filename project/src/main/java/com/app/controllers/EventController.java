@@ -45,6 +45,10 @@ public class EventController {
     @Autowired
     private RegistrationRepository registrationRepository;
 
+    private record RoutePoint(
+            Double x,
+            Double y
+    ) {}
     @Autowired
     private com.app.repositories.ParticipantRepository Participant;
 
@@ -198,16 +202,38 @@ public class EventController {
     }
 
     @PostMapping("/events/route/generate")
-    public String generateRoute(@RequestParam(required = false) List<Long> taskIds,
-                                HttpSession session,
-                                Model model) {
+    public String generateRoute(
+            @RequestParam(required = false) List<Long> taskIds,
+
+            @RequestParam(required = false) String startAddress,
+            @RequestParam(required = false) Double startCoordinateX,
+            @RequestParam(required = false) Double startCoordinateY,
+
+            @RequestParam(required = false) String endAddress,
+            @RequestParam(required = false) Double endCoordinateX,
+            @RequestParam(required = false) Double endCoordinateY,
+
+            HttpSession session,
+            Model model) {
 
         Event event = getDraftEvent(session);
 
+        event.setStartAddress(startAddress);
+        event.setEndAddress(endAddress);
+
+        event.setStartCoordinateX(startCoordinateX);
+        event.setStartCoordinateY(startCoordinateY);
+
+        event.setEndCoordinateX(endCoordinateX);
+        event.setEndCoordinateY(endCoordinateY);
+
         if (taskIds != null && !taskIds.isEmpty()) {
 
-            List<Task> tasks = taskRepository.findAllById(taskIds);
-            List<Task> bestRoute = solveRoute(tasks);
+            List<Task> tasks =
+                    taskRepository.findAllById(taskIds);
+
+            List<Task> bestRoute =
+                    solveRoute(tasks, event);
 
             applyTaskOrder(event, bestRoute);
         }
@@ -221,11 +247,30 @@ public class EventController {
     }
 
     @PostMapping("/events/route/update-order")
-    public String updateTaskPositions(@RequestParam List<Long> taskIds,
-                                      HttpSession session,
-                                      Model model) {
+    public String updateTaskPositions(
+            @RequestParam List<Long> taskIds,
+
+            @RequestParam(required = false) String startAddress,
+            @RequestParam(required = false) Double startCoordinateX,
+            @RequestParam(required = false) Double startCoordinateY,
+
+            @RequestParam(required = false) String endAddress,
+            @RequestParam(required = false) Double endCoordinateX,
+            @RequestParam(required = false) Double endCoordinateY,
+
+            HttpSession session,
+            Model model) {
 
         Event event = getDraftEvent(session);
+
+        event.setStartAddress(startAddress);
+        event.setEndAddress(endAddress);
+
+        event.setStartCoordinateX(startCoordinateX);
+        event.setStartCoordinateY(startCoordinateY);
+
+        event.setEndCoordinateX(endCoordinateX);
+        event.setEndCoordinateY(endCoordinateY);
 
         List<Task> tasks = taskRepository.findAllById(taskIds);
 
@@ -237,6 +282,7 @@ public class EventController {
         for (Long id : taskIds) {
 
             Task task = map.get(id);
+
             if (task != null) {
                 ordered.add(task);
             }
@@ -339,6 +385,7 @@ public class EventController {
     public String createEvent(HttpSession session) {
 
         Event event = (Event) session.getAttribute("eventDraft");
+
         Long userId = (Long) session.getAttribute("userId");
 
         if (!validateEvent(event)) {
@@ -350,21 +397,21 @@ public class EventController {
 
         event.setOrganizer(organizer);
         event.setStatus(Event.EventStatus.not_started);
+
         List<Event> events = new ArrayList<>();
         events.add(event);
 
-        // SAVE POSITIONS ONLY NOW
-        List<Task> tasks = event.getTasks();
-
-        event.setStartAddress(tasks.get(0).getAddress());
-        event.setEndAddress(tasks.get(tasks.size() - 1).getAddress());
         eventRepository.createEvent(event);
+
+        List<Task> tasks = event.getTasks();
 
         for (int i = 0; i < tasks.size(); i++) {
 
             Task task = tasks.get(i);
+
             task.setSequenceNumber(i + 1);
             task.setEvents(events);
+
             taskRepository.save(task);
         }
 
@@ -503,33 +550,78 @@ public class EventController {
         }
     }
 
-    private List<Task> solveRoute(List<Task> tasks) {
+    private List<Task> solveRoute(List<Task> tasks,
+                                  Event event) {
 
         double[] bestDistance = {Double.MAX_VALUE};
-        List<Task> bestRoute = getRouteWithGreedy(tasks, bestDistance);
-        getRouteWithBranchAndBounds(tasks, bestRoute, bestDistance);
+
+        List<Task> bestRoute =
+                getRouteWithGreedy(tasks, bestDistance, event);
+
+        getRouteWithBranchAndBounds(
+                tasks,
+                bestRoute,
+                bestDistance,
+                event
+        );
 
         return bestRoute;
     }
 
-    private List<Task> getRouteWithGreedy(List<Task> tasks, double[] bestDistance) {
+    private List<Task> getRouteWithGreedy(List<Task> tasks,
+                                          double[] bestDistance,
+                                          Event event) {
 
         List<Task> notUsed = new ArrayList<>(tasks);
+
         List<Task> route = new ArrayList<>();
-        Task previous = null;
 
         double total = 0;
 
-        while(notUsed.size() > 0)
-        {
-            TaskWeight result = chooseTaskWithLowestWeight(previous, notUsed);
-            notUsed.remove(result.task);
-            route.add(result.task);
-            total += result.weight;
-            previous = result.task;
+        RoutePoint currentPoint = new RoutePoint(
+                event.getStartCoordinateX(),
+                event.getStartCoordinateY()
+        );
+
+        while (!notUsed.isEmpty()) {
+
+            TaskWeight result =
+                    chooseTaskWithLowestWeight(
+                            currentPoint,
+                            notUsed
+                    );
+
+            notUsed.remove(result.task());
+
+            route.add(result.task());
+
+            total += result.weight();
+
+            currentPoint = new RoutePoint(
+                    result.task().getCoordinateX(),
+                    result.task().getCoordinateY()
+            );
+        }
+
+        // END DISTANCE
+        if (!route.isEmpty()) {
+
+            Task last = route.get(route.size() - 1);
+
+            total += calculateWeight(
+                    new RoutePoint(
+                            last.getCoordinateX(),
+                            last.getCoordinateY()
+                    ),
+                    new RoutePoint(
+                            event.getEndCoordinateX(),
+                            event.getEndCoordinateY()
+                    )
+            );
         }
 
         bestDistance[0] = total;
+
         return route;
     }
 
@@ -538,25 +630,33 @@ public class EventController {
             double weight
     ) {}
 
-    TaskWeight chooseTaskWithLowestWeight(Task previous, List<Task> tasks){
+    private TaskWeight chooseTaskWithLowestWeight(
+            RoutePoint previous,
+            List<Task> tasks
+    ) {
 
-        Task task = tasks.get(0);
-        double weight = calculateWeight(previous, task);
+        Task bestTask = null;
 
-        int n = tasks.size();
+        double bestWeight = Double.MAX_VALUE;
 
-        for(int i=1; i < n; i++)
-        {
-            double w = calculateWeight(previous, tasks.get(i));
+        for (Task task : tasks) {
 
-            if(w < weight)
-            {
-                task = tasks.get(i);
-                weight = w;
+            double weight = calculateWeight(
+                    previous,
+                    new RoutePoint(
+                            task.getCoordinateX(),
+                            task.getCoordinateY()
+                    )
+            );
+
+            if (weight < bestWeight) {
+
+                bestTask = task;
+                bestWeight = weight;
             }
         }
 
-        return new TaskWeight(task, weight);
+        return new TaskWeight(bestTask, bestWeight);
     }
 
     private record RouteState(
@@ -568,24 +668,44 @@ public class EventController {
     private void getRouteWithBranchAndBounds(
             List<Task> tasks,
             List<Task> bestRoute,
-            double[] bestDistance
+            double[] bestDistance,
+            Event event
     ) {
+
+        RoutePoint start = new RoutePoint(
+                event.getStartCoordinateX(),
+                event.getStartCoordinateY()
+        );
+
+        RoutePoint end = new RoutePoint(
+                event.getEndCoordinateX(),
+                event.getEndCoordinateY()
+        );
 
         Stack<RouteState> stack = new Stack<>();
 
-        for (Task start : tasks) {
+        for (Task startTask : tasks) {
 
             List<Task> route = new ArrayList<>();
-            route.add(start);
+            route.add(startTask);
 
             List<Task> remaining = new ArrayList<>(tasks);
-            remaining.remove(start);
+            remaining.remove(startTask);
+
+            double initialDistance =
+                    calculateWeight(
+                            start,
+                            new RoutePoint(
+                                    startTask.getCoordinateX(),
+                                    startTask.getCoordinateY()
+                            )
+                    );
 
             stack.push(
                     new RouteState(
                             route,
                             remaining,
-                            0
+                            initialDistance
                     )
             );
         }
@@ -596,23 +716,39 @@ public class EventController {
 
             List<Task> currentRoute = state.route();
             List<Task> remaining = state.remaining();
+
             double currentDistance = state.distance();
 
-            // COMPLETE ROUTE
             if (remaining.isEmpty()) {
 
-                if (currentDistance < bestDistance[0]) {
+                Task lastTask =
+                        currentRoute.get(currentRoute.size() - 1);
 
-                    bestDistance[0] = currentDistance;
+                double finalDistance =
+                        currentDistance
+                                + calculateWeight(
+                                new RoutePoint(
+                                        lastTask.getCoordinateX(),
+                                        lastTask.getCoordinateY()
+                                ),
+                                end
+                        );
+
+                if (finalDistance < bestDistance[0]) {
+
+                    bestDistance[0] = finalDistance;
 
                     bestRoute.clear();
+
                     bestRoute.addAll(currentRoute);
                 }
 
                 continue;
             }
 
-            Task last = currentRoute.get(currentRoute.size() - 1);
+            Task last =
+                    currentRoute.get(currentRoute.size() - 1);
+
             for (Task next : remaining) {
 
                 double distance =
@@ -621,26 +757,65 @@ public class EventController {
                 double newDistance =
                         currentDistance + distance;
 
-                // BRANCH & BOUND
                 if (newDistance >= bestDistance[0]) {
                     continue;
                 }
 
-                List<Task> newRoute = new ArrayList<>(currentRoute);
+                List<Task> newRoute =
+                        new ArrayList<>(currentRoute);
+
                 newRoute.add(next);
-                List<Task> newRemaining = new ArrayList<>(remaining);
+
+                List<Task> newRemaining =
+                        new ArrayList<>(remaining);
+
                 newRemaining.remove(next);
-                stack.push(new RouteState(newRoute, newRemaining, newDistance));
+
+                stack.push(
+                        new RouteState(
+                                newRoute,
+                                newRemaining,
+                                newDistance
+                        )
+                );
             }
         }
     }
 
-    private double calculateWeight(Task a, Task b) {
+    private double calculateWeight(Task a,
+                                   Task b) {
 
-        if(a == null || b == null)
+        if (a == null || b == null) {
             return 0;
+        }
 
-        return googleAPIBoundary.getDistanceBetween(a, b);
+        return googleAPIBoundary.getDistanceBetween(
+                a.getCoordinateX(),
+                a.getCoordinateY(),
+                b.getCoordinateX(),
+                b.getCoordinateY()
+        );
+    }
+
+    private double calculateWeight(RoutePoint a,
+                                   RoutePoint b) {
+
+        if (a == null || b == null) {
+            return 0;
+        }
+
+        if (a.x() == null || a.y() == null
+                || b.x() == null || b.y() == null) {
+
+            return 0;
+        }
+
+        return googleAPIBoundary.getDistanceBetween(
+                a.x(),
+                a.y(),
+                b.x(),
+                b.y()
+        );
     }
 
     @GetMapping("/CreatedEventsPage")
@@ -721,8 +896,6 @@ public class EventController {
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
         List<Registration> Participants = Participant.getAll(id);
-
-        System.out.println(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" + Participants.size());
 
         model.addAttribute("event", event);
         model.addAttribute("Participants", Participants);

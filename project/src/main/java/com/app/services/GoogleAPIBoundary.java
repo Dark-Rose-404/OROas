@@ -16,20 +16,10 @@ public class GoogleAPIBoundary {
     // cache: origin -> (destination -> distance)
     private final Map<String, Map<String, Double>> cache = new HashMap<>();
 
-    public double getDistanceBetween(Task a, Task b) {
+    public double getDistanceBetween(double ax, double ay, double bx, double by) {
 
-        if (a.getCoordinateX() == null || a.getCoordinateY() == null ||
-                b.getCoordinateX() == null || b.getCoordinateY() == null) {
-            return haversine(a, b);
-        }
-
-        String origin = a.getCoordinateX() + "," + a.getCoordinateY();
-        String destination = b.getCoordinateX() + "," + b.getCoordinateY();
-
-        return getDistanceBetween(origin, destination, a, b);
-    }
-
-    private double getDistanceBetween(String origin, String destination, Task a, Task b) {
+        String origin = ax + "," + ay;
+        String destination = bx + "," + by;
 
         cache.putIfAbsent(origin, new HashMap<>());
 
@@ -58,7 +48,7 @@ public class GoogleAPIBoundary {
 
         } catch (Exception e) {
             // fallback if Google fails
-            distance = haversine(a, b);
+            distance = haversine(ax, ay, bx, by);
 
             cache.get(origin).put(destination, distance);
 
@@ -102,14 +92,14 @@ public class GoogleAPIBoundary {
         return ((Number) distance.get("value")).doubleValue();
     }
 
-    private double haversine(Task a, Task b) {
+    private double haversine(double ax, double ay, double bx, double by) {
 
-        double R = 6371000; // meters
+        double R = 6371000;
 
-        double lat1 = a.getCoordinateX();
-        double lon1 = a.getCoordinateY();
-        double lat2 = b.getCoordinateX();
-        double lon2 = b.getCoordinateY();
+        double lat1 = ax;
+        double lon1 = ay;
+        double lat2 = bx;
+        double lon2 = by;
 
         double dLat = Math.toRadians(lat2 - lat1);
         double dLon = Math.toRadians(lon2 - lon1);
