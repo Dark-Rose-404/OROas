@@ -47,4 +47,13 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
           AND tc.completed = true
     """)
     Optional<Double> findAverageCompletionTimeByParticipant(@Param("participantId") Long participantId);
+
+    @Query("""
+        SELECT DISTINCT r FROM Registration r
+        JOIN r.participant p
+        LEFT JOIN r.group g
+        JOIN r.event e
+        WHERE e.id = :eventId
+    """)
+    List<Registration> findByEventById(@Param("eventId") Long eventId);
 }

@@ -6,15 +6,7 @@
     <link rel="stylesheet" href="../css/groups.css" />
 </head>
 <body>
-<nav class="topbar">
-    <a class="topbar-brand" href="/MainPage">⬡ OrientApp</a>
-    <div class="topbar-nav">
-        <a href="/MainPage">Events</a>
-        <a href="/tasks">My Tasks</a>
-        <a href="/SupervisedEventsPage" class="active">Supervising</a>
-        <a href="/logout" style="color: var(--red);">Logout</a>
-    </div>
-</nav>
+<nav th:replace="~{fragments/navbar :: header(activePage='supervising')}"></nav>
 
 <main class="page-wrapper">
     <div class="page-header">
@@ -28,7 +20,7 @@
 </main>
 
 <script th:inline="javascript">
-    const supervisorId = [[${session.userId}]];
+    const supervisorId = /*[[${session.userId}]]*/ 0;
 
     async function loadEvents() {
         const res = await fetch(`/api/overseers/${supervisorId}/events`);

@@ -187,46 +187,7 @@
 
 <body>
 
-<nav class="topbar">
-
-    <a class="topbar-brand" href="#">
-        ⬡ OrientApp
-    </a>
-
-    <div class="topbar-nav">
-
-        <a href="/MainPage">
-            Events
-        </a>
-
-        <a href="/RegisteredEventsPage">
-            My Events
-        </a>
-
-        <a href="/EventCreatePage"
-           th:if="${session.userRole == 'organizer'}"
-           class="active">
-
-            Create Event
-        </a>
-
-        <a href="/GroupPage">
-            Groups
-        </a>
-
-        <a href="/ProfilePage">
-            Profile
-        </a>
-
-        <a href="/logout"
-           style="color: var(--red); margin-left: 1rem;">
-
-            Logout
-        </a>
-
-    </div>
-
-</nav>
+<nav th:replace="~{fragments/navbar :: header(activePage='create_event')}"></nav>
 
 <main class="page-wrapper">
 

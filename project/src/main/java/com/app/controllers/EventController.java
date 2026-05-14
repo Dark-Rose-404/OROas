@@ -6,8 +6,10 @@ import com.app.dto.ScheduleRequest;
 import com.app.dto.ScheduleResponse;
 import com.app.models.Event;
 import com.app.models.Organizer;
+import com.app.models.Registration;
 import com.app.models.Task;
 import com.app.repositories.EventRepository;
+import com.app.repositories.RegistrationRepository;
 import com.app.repositories.TaskRepository;
 import com.app.services.EventService;
 import com.app.services.GoogleAPIBoundary;
@@ -39,6 +41,12 @@ public class EventController {
 
     @Autowired
     private GoogleAPIBoundary googleAPIBoundary;
+
+    @Autowired
+    private RegistrationRepository registrationRepository;
+
+    @Autowired
+    private com.app.repositories.ParticipantRepository Participant;
 
     // ============================================================
     // HELPERS
@@ -73,38 +81,80 @@ public class EventController {
     // ============================================================
 
     @GetMapping("/EventInfoPage")
-    public String openEventInfoPage(HttpSession session) {
+    public String showEvent(@RequestParam Long eventId, Model model, HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
+        try {
+            EventDTO event = eventService.getEventById(eventId);
+            model.addAttribute("event", event);
+        } catch (RuntimeException e) {
+            model.addAttribute("event", null);
+            model.addAttribute("eventError", e.getMessage());
         }
 
         return "EventInfoPage";
     }
 
     @GetMapping("/RegisterToEventPage")
-    public String openRegisterToEventPage(HttpSession session) {
+    public String showRegistration(@RequestParam Long eventId, Model model, HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
+        try {
+            EventDTO event = eventService.getEventById(eventId);
+            model.addAttribute("event", event);
+        } catch (RuntimeException e) {
+            model.addAttribute("event", null);
+            model.addAttribute("eventError", e.getMessage());
         }
 
         return "RegisterToEventPage";
     }
 
-    @GetMapping("/RegisteredEventsPage")
-    public String openRegisteredEventsPage(HttpSession session) {
+    @GetMapping("/RegisterToEventPage/close")
+    public String closeRegistration(HttpSession session) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
+        return "redirect:/MainPage";
+    }
+
+    @GetMapping("/RegisteredEventsPage")
+    public String showRegisteredEvents(HttpSession session, Model model) {
+        if (!isAuthenticated(session)) return "redirect:/LoginPage";
+
+        Long userId = (Long) session.getAttribute("userId");
+        String userRole = (String) session.getAttribute("userRole");
+
+        List<EventDTO> registeredEvents = List.of();
+
+        if (userId != null && "participant".equalsIgnoreCase(userRole)) {
+            try {
+                registeredEvents = eventService.getRegisteredEvents(userId);
+            } catch (RuntimeException e) {
+                model.addAttribute("loadError", e.getMessage());
+            }
         }
 
+        model.addAttribute("registeredEvents", registeredEvents);
         return "RegisteredEventsPage";
     }
 
     // ============================================================
     // EVENT CREATION FLOW
     // ============================================================
+
+    @GetMapping("/EventCreatePage")
+    public String openEventCreatePage(HttpSession session) {
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
+        return "EventCreatePage";
+    }
+
+    @GetMapping("/GenerateEventSchedulePage")
+    public String openGenerateEventSchedulePage(HttpSession session) {
+        if (!isAuthenticated(session))
+            return "redirect:/LoginPage";
+        return "GenerateEventSchedulePage";
+    }
 
     @GetMapping("/events/create/new")
     public String openEventCreate(HttpSession session) {
@@ -129,9 +179,6 @@ public class EventController {
         return "EventCreatePage";
     }
 
-    // ============================================================
-    // ROUTE GENERATION
-    // ============================================================
 
     @PostMapping("/events/route")
     public String openRoutePage(@ModelAttribute Event formEvent,
@@ -160,16 +207,15 @@ public class EventController {
         if (taskIds != null && !taskIds.isEmpty()) {
 
             List<Task> tasks = taskRepository.findAllById(taskIds);
-
             List<Task> bestRoute = solveRoute(tasks);
 
-            event.setTasks(bestRoute);
+            applyTaskOrder(event, bestRoute);
         }
 
         session.setAttribute("eventDraft", event);
 
         model.addAttribute("event", event);
-        model.addAttribute("tasks", taskRepository.findAll());
+        model.addAttribute("tasks", event.getTasks());
 
         return "RouteGenerationPage";
     }
@@ -183,29 +229,42 @@ public class EventController {
 
         List<Task> tasks = taskRepository.findAllById(taskIds);
 
-        Map<Long, Task> map =
-                tasks.stream()
-                        .collect(Collectors.toMap(Task::getId, t -> t));
+        Map<Long, Task> map = tasks.stream()
+                .collect(Collectors.toMap(Task::getId, t -> t));
 
         List<Task> ordered = new ArrayList<>();
 
         for (Long id : taskIds) {
 
             Task task = map.get(id);
-
             if (task != null) {
                 ordered.add(task);
             }
         }
 
-        event.setTasks(ordered);
+        applyTaskOrder(event, ordered);
 
         session.setAttribute("eventDraft", event);
 
         model.addAttribute("event", event);
-        model.addAttribute("tasks", ordered);
+        model.addAttribute("tasks", event.getTasks());
 
         return "RouteGenerationPage";
+    }
+
+    private void applyTaskOrder(Event event, List<Task> orderedTasks) {
+
+        List<Task> normalized = new ArrayList<>();
+
+        for (int i = 0; i < orderedTasks.size(); i++) {
+
+            Task task = orderedTasks.get(i);
+            task.setSequenceNumber(i + 1);
+
+            normalized.add(task);
+        }
+
+        event.setTasks(normalized);
     }
 
     @GetMapping("/events/route/back")
@@ -265,16 +324,10 @@ public class EventController {
     }
 
     @PostMapping("/api/events/store-session-schedule")
-    public ResponseEntity<?> storeSessionSchedule(@RequestBody ScheduleRequest request,
-                                                  HttpSession session) {
-
-        Event event = getDraftEvent(session);
-
-        event.setStartDate(request.getStartDate());
-        event.setEndDate(request.getEndDate());
-
-        session.setAttribute("eventDraft", event);
-
+    @ResponseBody
+    public ResponseEntity<?> storeSessionSchedule(@RequestBody ScheduleRequest request, HttpSession session) {
+        session.setAttribute("tempEventStartDate", request.getStartDate());
+        session.setAttribute("tempEventEndDate", request.getEndDate());
         return ResponseEntity.ok().build();
     }
 
@@ -653,7 +706,7 @@ public class EventController {
     }
 
     @GetMapping("/events/{id}/participants")
-    public String openEventParticipantsPage(@PathVariable Long id,
+    public String openEventParticipants(@PathVariable Long id,
                                             HttpSession session,
                                             Model model) {
 
@@ -665,10 +718,14 @@ public class EventController {
 
         Event event = eventRepository
                 .findByIdAndOrganizerId(id, userId)
-                .orElseThrow(() ->
-                        new RuntimeException("Event not found"));
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+
+        List<Registration> Participants = Participant.getAll(id);
+
+        System.out.println(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>" + Participants.size());
 
         model.addAttribute("event", event);
+        model.addAttribute("Participants", Participants);
 
         return "EventParticipantsListPage";
     }
