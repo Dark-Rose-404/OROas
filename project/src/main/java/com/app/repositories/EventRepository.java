@@ -1,7 +1,6 @@
 package com.app.repositories;
 
 import com.app.models.Event;
-import com.app.models.Task;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -29,9 +28,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
         WHERE e.organizer.id = :organizerId
         ORDER BY e.startDate DESC
     """)
-    List<Event> findByOrganizerId(
-            @Param("organizerId") Long organizerId
-    );
+    List<Event> getOrganizersEvents(@Param("organizerId") Long organizerId);
 
     @Query("""
         SELECT DISTINCT e
@@ -40,7 +37,7 @@ public interface EventRepository extends JpaRepository<Event, Long> {
         WHERE e.id = :eventId
         AND e.organizer.id = :organizerId
     """)
-    Optional<Event> findByIdAndOrganizerId(
+    Optional<Event> get(
             @Param("eventId") Long eventId,
             @Param("organizerId") Long organizerId
     );

@@ -819,8 +819,7 @@ public class EventController {
     }
 
     @GetMapping("/CreatedEventsPage")
-    public String openCreatedEventsPage(HttpSession session,
-                                        Model model) {
+    public String openCreatedEvents(HttpSession session, Model model) {
 
         if (!isAuthenticated(session)) {
             return "redirect:/LoginPage";
@@ -828,8 +827,7 @@ public class EventController {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        List<Event> events =
-                eventRepository.findByOrganizerId(userId);
+        List<Event> events = eventRepository.getOrganizersEvents(userId);
 
         model.addAttribute("events", events);
 
@@ -837,15 +835,11 @@ public class EventController {
     }
 
     @GetMapping("/events/edit/{id}")
-    public String openEditEventPage(@PathVariable Long id,
-                                    HttpSession session,
-                                    Model model) {
+    public String openEventEdit(@PathVariable Long id, HttpSession session, Model model) {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        Event event = eventRepository
-                .findByIdAndOrganizerId(id, userId)
-                .orElseThrow(() ->
+        Event event = eventRepository.get(id, userId).orElseThrow(() ->
                         new RuntimeException("Event not found"));
 
         model.addAttribute("event", event);
@@ -854,69 +848,38 @@ public class EventController {
     }
 
     @PostMapping("/events/edit/{id}")
-    public String saveEditedEvent(@PathVariable Long id,
-                                  @ModelAttribute Event updatedEvent,
-                                  HttpSession session) {
+    public String submitChanges(@PathVariable Long id, @ModelAttribute Event updatedEvent, HttpSession session) {
 
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
-        }
+        if(!validateEvent(updatedEvent))
+            return "redirect:/events/edit/" + id;
 
-        Long userId = (Long) session.getAttribute("userId");
-
-        Event event = eventRepository
-                .findByIdAndOrganizerId(id, userId)
-                .orElseThrow(() ->
-                        new RuntimeException("Event not found"));
-
-        event.setName(updatedEvent.getName());
-        event.setDescription(updatedEvent.getDescription());
-        event.setStartDate(updatedEvent.getStartDate());
-        event.setEndDate(updatedEvent.getEndDate());
-        event.setThumbnail(updatedEvent.getThumbnail());
-
-        eventRepository.save(event);
+        eventRepository.save(updatedEvent);
 
         return "redirect:/CreatedEventsPage";
     }
 
     @GetMapping("/events/{id}/participants")
-    public String openEventParticipants(@PathVariable Long id,
-                                            HttpSession session,
-                                            Model model) {
-
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
-        }
+    public String openEventParticipants(@PathVariable Long id, HttpSession session, Model model) {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        Event event = eventRepository
-                .findByIdAndOrganizerId(id, userId)
+        Event event = eventRepository.get(id, userId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
 
-        List<Registration> Participants = Participant.getAll(id);
+        List<Registration> participants = registrationRepository.getAll(id);
 
         model.addAttribute("event", event);
-        model.addAttribute("Participants", Participants);
+        model.addAttribute("Participants", participants);
 
         return "EventParticipantsListPage";
     }
 
     @GetMapping("/events/{id}/route")
-    public String openRouteViewPage(@PathVariable Long id,
-                                    HttpSession session,
-                                    Model model) {
-
-        if (!isAuthenticated(session)) {
-            return "redirect:/LoginPage";
-        }
+    public String openRouteView(@PathVariable Long id, HttpSession session, Model model) {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        Event event = eventRepository
-                .findByIdAndOrganizerId(id, userId)
-                .orElseThrow(() ->
+        Event event = eventRepository.get(id, userId).orElseThrow(() ->
                         new RuntimeException("Event not found"));
 
         model.addAttribute("event", event);
