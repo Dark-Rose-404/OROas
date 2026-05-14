@@ -1,102 +1,251 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
-    <title>Route Generation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route Generation — OrientApp</title>
+
+    <link rel="stylesheet" href="/css/groups.css">
 
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 40px;
+
+        .route-page {
+            max-width: 1100px;
+            margin: 0 auto;
         }
 
         #map {
             height: 500px;
             width: 100%;
-            margin-bottom: 20px;
-            border-radius: 10px;
-            border: 1px solid #ddd;
+
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+
+            margin-bottom: 2rem;
         }
 
-        #taskList {
+        .route-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+        }
+
+        .task-list {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 0.75rem;
         }
 
         .task-card {
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            background: #fafafa;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+
+            padding: 1rem 1.2rem;
+
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+
             cursor: grab;
+
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .task-card:hover {
+            border-color: var(--green);
+            background: rgba(34, 197, 94, 0.06);
         }
 
         .task-card.dragging {
             opacity: 0.5;
         }
 
-        .step-number {
-            font-weight: bold;
-            color: #2563eb;
+        .task-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
         }
 
-        button {
-            margin-top: 20px;
-            padding: 10px 20px;
-            background: #28a745;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
+        .task-title {
+            font-weight: 700;
+            color: var(--text);
         }
 
-        button:hover {
-            background: #1f7f35;
+        .task-id {
+            font-size: 0.8rem;
+            font-weight: 700;
+
+            color: var(--green);
+            background: rgba(34, 197, 94, 0.12);
+
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
         }
+
+        .task-desc {
+            font-size: 0.9rem;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .task-address {
+            font-size: 0.9rem;
+            font-weight: 600;
+
+            color: var(--text);
+
+            padding: 0.5rem 0.75rem;
+
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--surface);
+
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .task-address span {
+            font-size: 0.7rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        /* BUTTONS FIXED */
+        .actions {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            min-width: 200px;
+        }
+
+        @media (max-width: 768px) {
+            .actions {
+                justify-content: stretch;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
     </style>
 </head>
 
 <body>
 
-<h1 th:text="${event.name}">Event Route</h1>
+<nav class="topbar">
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
 
-<!-- MAP -->
-<div id="map"></div>
+    <div class="topbar-nav">
+        <a href="/MainPage">Events</a>
+        <a href="/RegisteredEventsPage">My Events</a>
+        <a href="/EventCreatePage">Create Event</a>
+        <a href="/GroupPage">Groups</a>
+        <a href="/ProfilePage">Profile</a>
+        <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
+    </div>
+</nav>
 
-<!-- FORM -->
-<form id="routeForm"
-      th:action="@{/events/route/update-order}"
-      method="post"
-      onsubmit="syncTaskOrder()">
+<main class="page-wrapper route-page">
 
-    <!-- THIS WILL BE FILLED BY JS -->
-    <div id="hiddenInputs"></div>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title" th:text="${event.name}">
+                Event Route
+            </h1>
 
-    <div id="taskList">
+            <p class="page-subtitle">
+                Drag tasks to reorder your optimized route.
+            </p>
+        </div>
+    </div>
 
-        <div th:each="task : ${event.tasks}"
-             class="task-card"
-             draggable="true"
-             th:attr="data-id=${task.id}, data-lat=${task.coordinateX}, data-lng=${task.coordinateY}">
+    <!-- MAP -->
+    <div id="map"></div>
 
-            <div class="step-number">
-                Step [[${task.sequenceNumber}]]
+    <div class="route-container">
+
+        <form id="routeForm"
+              th:action="@{/events/route/update-order}"
+              method="post"
+              onsubmit="syncTaskOrder()">
+
+            <div id="hiddenInputs"></div>
+
+            <div id="taskList" class="task-list">
+
+                <div th:each="task : ${event.tasks}"
+                     class="task-card"
+                     draggable="true"
+                     th:attr="data-id=${task.id}">
+
+                    <div class="task-top">
+
+                        <div class="task-title"
+                             th:text="'Task #' + ${task.number}">
+                            Task
+                        </div>
+
+                        <div class="task-id"
+                             th:text="'#' + ${task.sequenceNumber}">
+                            #1
+                        </div>
+
+                    </div>
+
+                    <div class="task-desc"
+                         th:text="${task.description}">
+                        Description
+                    </div>
+
+                    <div class="task-address">
+
+                        <span>Address</span>
+
+                        <div th:text="${task.address}">
+                            Address here
+                        </div>
+
+                    </div>
+
+                </div>
+
             </div>
 
-            <strong>Task #[[${task.number}]]</strong>
+            <!-- FIXED BUTTONS -->
+            <div class="actions">
 
-            <div>[[${task.description}]]</div>
-        </div>
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Save Route Order
+                </button>
+
+                <a href="/events/route/back"
+                   class="btn btn-primary">
+
+                    Finish
+                </a>
+
+            </div>
+
+        </form>
 
     </div>
 
-    <button type="submit">
-        Save Route Order
-    </button>
-</form>
-
-<a href="/events/route/back">Finish</a>
+</main>
 
 <!-- GOOGLE MAPS -->
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA"></script>
@@ -110,10 +259,7 @@
 
     function initMap(routePoints) {
 
-        if (!routePoints || routePoints.length === 0) {
-            console.warn("No route points");
-            return;
-        }
+        if (!routePoints || routePoints.length === 0) return;
 
         map = new google.maps.Map(document.getElementById("map"), {
             zoom: 13,
@@ -125,7 +271,7 @@
         directionsRenderer = new google.maps.DirectionsRenderer({
             suppressMarkers: true,
             polylineOptions: {
-                strokeColor: "#2563eb",
+                strokeColor: "#22c55e",
                 strokeWeight: 5
             }
         });
@@ -160,12 +306,12 @@
         directionsService.route(request, (result, status) => {
             if (status === "OK") {
                 directionsRenderer.setDirections(result);
-            } else {
-                console.error("Directions failed:", status);
             }
         });
 
+        // ✅ RESTORED NUMBERED MARKERS
         routePoints.forEach((p, index) => {
+
             const marker = new google.maps.Marker({
                 position: p,
                 map: map,
@@ -176,7 +322,7 @@
                 icon: {
                     path: google.maps.SymbolPath.CIRCLE,
                     scale: 12,
-                    fillColor: "#2563eb",
+                    fillColor: "#22c55e",
                     fillOpacity: 1,
                     strokeWeight: 2,
                     strokeColor: "#ffffff"
@@ -187,7 +333,6 @@
         });
     }
 
-    // ✅ SAFE DATA INJECTION (NO THYMELEAF LOOPS IN JS)
     const routePointsRaw = /*[[${event.tasks}]]*/ [];
 
     window.onload = () => {
@@ -202,12 +347,8 @@
         initMap(routePoints);
     };
 
-    // =========================
-    // DRAG & DROP FIX
-    // =========================
-
+    // DRAG & DROP
     const list = document.getElementById("taskList");
-
     let dragged = null;
 
     document.querySelectorAll(".task-card").forEach(card => {
@@ -223,6 +364,7 @@
         });
 
         card.addEventListener("dragover", (e) => {
+
             e.preventDefault();
 
             const after = getAfterElement(list, e.clientY);
@@ -246,16 +388,12 @@
 
             if (offset < 0 && offset > closest.offset) {
                 return { offset, element: child };
-            } else {
-                return closest;
             }
+
+            return closest;
 
         }, { offset: Number.NEGATIVE_INFINITY }).element;
     }
-
-    // =========================
-    // IMPORTANT: FIX ORDER SUBMIT
-    // =========================
 
     function syncTaskOrder() {
 
@@ -264,12 +402,10 @@
 
         document.querySelectorAll(".task-card").forEach(card => {
 
-            const id = card.dataset.id;
-
             const input = document.createElement("input");
             input.type = "hidden";
             input.name = "taskIds";
-            input.value = id;
+            input.value = card.dataset.id;
 
             hidden.appendChild(input);
         });
@@ -278,4 +414,5 @@
 </script>
 
 </body>
+
 </html>

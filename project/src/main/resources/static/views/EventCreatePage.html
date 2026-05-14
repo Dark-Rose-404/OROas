@@ -3,67 +3,183 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Create Event</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Event — OrientApp</title>
 
     <link rel="stylesheet" href="/css/groups.css">
 
     <style>
 
-        .container {
-            max-width: 700px;
-            margin: 40px auto;
-            padding: 30px;
-            background: white;
-            border-radius: 10px;
+        .create-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 1.5rem;
         }
 
         .form-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-weight: bold;
-        }
-
-        input,
-        textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-        }
-
-        textarea {
-            min-height: 120px;
-        }
-
-        .buttons {
             display: flex;
-            gap: 10px;
-            margin-top: 30px;
+            flex-direction: column;
+            gap: 0.4rem;
         }
 
-        .buttons form {
+        .form-group label {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.9rem 1rem;
+
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+
+            background: var(--surface-2);
+            color: var(--text);
+
+            font-size: 0.95rem;
+
+            transition:
+                    border-color 0.2s ease,
+                    box-shadow 0.2s ease,
+                    background 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+        }
+
+        .form-group textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        .section-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .helper-text {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1rem;
+
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .feature-btn {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+
+            width: 100%;
+            padding: 1.2rem;
+
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+
+            color: var(--text);
+            text-align: left;
+
+            cursor: pointer;
+
+            transition:
+                    transform 0.2s ease,
+                    border-color 0.2s ease,
+                    background 0.2s ease;
+        }
+
+        .feature-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--green);
+            background: rgba(34, 197, 94, 0.08);
+        }
+
+        .feature-icon {
+            width: 52px;
+            height: 52px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 14px;
+
+            background: rgba(34, 197, 94, 0.12);
+
+            font-size: 1.4rem;
+        }
+
+        .feature-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .feature-content strong {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .feature-content p {
             margin: 0;
+            font-size: 0.9rem;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+
+            border-top: 1px solid var(--border);
         }
 
         .btn {
-            padding: 10px 18px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
+            min-width: 160px;
+            justify-content: center;
         }
 
-        .btn-primary {
-            background: #2563eb;
-            color: white;
-        }
+        @media (max-width: 640px) {
 
-        .btn-secondary {
-            background: #e5e7eb;
+            .create-card {
+                padding: 1.25rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
         }
 
     </style>
@@ -71,76 +187,175 @@
 
 <body>
 
-<div class="container">
+<nav class="topbar">
 
-    <h1>Create Event</h1>
+    <a class="topbar-brand" href="#">
+        ⬡ OrientApp
+    </a>
 
-    <!-- MAIN EVENT FORM -->
-    <form id="eventForm"
-          th:action="@{/events/create/final}"
-          method="post">
+    <div class="topbar-nav">
 
-        <div class="form-group">
-            <label>Name</label>
+        <a href="/MainPage">
+            Events
+        </a>
 
-            <input type="text"
-                   name="name"
-                   th:value="${event.name}">
-        </div>
+        <a href="/RegisteredEventsPage">
+            My Events
+        </a>
 
-        <div class="form-group">
-            <label>Description</label>
+        <a href="/EventCreatePage"
+           th:if="${session.userRole == 'organizer'}"
+           class="active">
 
-            <textarea name="description"
-                      th:text="${event.description}"></textarea>
-        </div>
+            Create Event
+        </a>
 
-        <div class="form-group">
-            <label>Start Address</label>
+        <a href="/GroupPage">
+            Groups
+        </a>
 
-            <input type="text"
-                   name="startAddress"
-                   th:value="${event.startAddress}">
-        </div>
+        <a href="/ProfilePage">
+            Profile
+        </a>
 
-        <div class="form-group">
-            <label>End Address</label>
+        <a href="/logout"
+           style="color: var(--red); margin-left: 1rem;">
 
-            <input type="text"
-                   name="endAddress"
-                   th:value="${event.endAddress}">
-        </div>
+            Logout
+        </a>
 
-        <div class="buttons">
+    </div>
 
-            <!-- GENERATE ROUTE -->
-            <button type="button"
-                    class="btn btn-secondary"
-                    onclick="openRoutePage()">
+</nav>
 
-                Generate Route
-            </button>
+<main class="page-wrapper">
 
-            <!-- GENERATE SCHEDULE -->
-            <button type="button"
-                    class="btn btn-secondary"
-                    onclick="openSchedulePage()">
+    <div class="page-header">
 
-                Schedule
-            </button>
+        <div>
 
-            <!-- FINAL CREATE -->
-            <button type="submit"
-                    class="btn btn-primary">
-
+            <h1 class="page-title">
                 Create Event
-            </button>
+            </h1>
+
+            <p class="page-subtitle">
+                Set up your event information,
+                generate routes,
+                and choose the best schedule.
+            </p>
 
         </div>
 
-    </form>
+    </div>
 
-</div>
+    <div class="create-card">
+        <!-- MAIN EVENT FORM -->
+        <form id="eventForm"
+              th:action="@{/events/create/final}"
+              method="post">
+
+            <div class="section-title">
+                Event Information
+            </div>
+
+            <p class="helper-text">
+                Fill in the details before creating your event.
+            </p>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label for="name">
+                        Event Name
+                    </label>
+
+                    <input type="text"
+                           id="name"
+                           name="name"
+                           placeholder="Enter event name"
+                           th:value="${event.name}">
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="description">
+                        Description
+                    </label>
+
+                    <textarea id="description"
+                              name="description"
+                              placeholder="Describe your event..."
+                              th:text="${event.description}"></textarea>
+
+                </div>
+
+            </div>
+
+            <div class="quick-actions">
+
+                <button type="button"
+                        class="feature-btn"
+                        onclick="openRoutePage()">
+
+                <span class="feature-icon">
+                    🛣
+                </span>
+
+                    <div class="feature-content">
+
+                        <strong>
+                            Generate Route
+                        </strong>
+
+                        <p>
+                            Plan and optimize your event route.
+                        </p>
+
+                    </div>
+
+                </button>
+
+                <button type="button"
+                        class="feature-btn"
+                        onclick="openSchedulePage()">
+
+                <span class="feature-icon">
+                    📅
+                </span>
+
+                    <div class="feature-content">
+
+                        <strong>
+                            Generate Schedule
+                        </strong>
+
+                        <p>
+                            Find the best event dates automatically.
+                        </p>
+
+                    </div>
+
+                </button>
+
+            </div>
+
+            <div class="action-buttons">
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Create Event
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</main>
 
 <script>
 
@@ -166,4 +381,5 @@
 </script>
 
 </body>
+
 </html>

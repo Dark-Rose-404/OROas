@@ -66,8 +66,6 @@ public class EventController {
         draft.setDescription(formEvent.getDescription());
         draft.setStartDate(formEvent.getStartDate());
         draft.setEndDate(formEvent.getEndDate());
-        draft.setStartAddress(formEvent.getStartAddress());
-        draft.setEndAddress(formEvent.getEndAddress());
     }
 
     // ============================================================
@@ -305,6 +303,10 @@ public class EventController {
         // SAVE POSITIONS ONLY NOW
         List<Task> tasks = event.getTasks();
 
+        event.setStartAddress(tasks.get(0).getAddress());
+        event.setEndAddress(tasks.get(tasks.size() - 1).getAddress());
+        eventRepository.createEvent(event);
+
         for (int i = 0; i < tasks.size(); i++) {
 
             Task task = tasks.get(i);
@@ -313,15 +315,13 @@ public class EventController {
             taskRepository.save(task);
         }
 
-        eventRepository.createEvent(event);
-
         session.removeAttribute("eventDraft");
 
         return "redirect:/MainPage";
     }
 
     boolean validateEvent(Event event){
-        if(event.getTasks().isEmpty())
+        if(event.getTasks() == null)
             return false;
 
         return event.getStartDate() != null;
@@ -588,5 +588,109 @@ public class EventController {
             return 0;
 
         return googleAPIBoundary.getDistanceBetween(a, b);
+    }
+
+    @GetMapping("/CreatedEventsPage")
+    public String openCreatedEventsPage(HttpSession session,
+                                        Model model) {
+
+        if (!isAuthenticated(session)) {
+            return "redirect:/LoginPage";
+        }
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        List<Event> events =
+                eventRepository.findByOrganizerId(userId);
+
+        model.addAttribute("events", events);
+
+        return "CreatedEventsPage";
+    }
+
+    @GetMapping("/events/edit/{id}")
+    public String openEditEventPage(@PathVariable Long id,
+                                    HttpSession session,
+                                    Model model) {
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        Event event = eventRepository
+                .findByIdAndOrganizerId(id, userId)
+                .orElseThrow(() ->
+                        new RuntimeException("Event not found"));
+
+        model.addAttribute("event", event);
+
+        return "EventEditPage";
+    }
+
+    @PostMapping("/events/edit/{id}")
+    public String saveEditedEvent(@PathVariable Long id,
+                                  @ModelAttribute Event updatedEvent,
+                                  HttpSession session) {
+
+        if (!isAuthenticated(session)) {
+            return "redirect:/LoginPage";
+        }
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        Event event = eventRepository
+                .findByIdAndOrganizerId(id, userId)
+                .orElseThrow(() ->
+                        new RuntimeException("Event not found"));
+
+        event.setName(updatedEvent.getName());
+        event.setDescription(updatedEvent.getDescription());
+        event.setStartDate(updatedEvent.getStartDate());
+        event.setEndDate(updatedEvent.getEndDate());
+        event.setThumbnail(updatedEvent.getThumbnail());
+
+        eventRepository.save(event);
+
+        return "redirect:/CreatedEventsPage";
+    }
+
+    @GetMapping("/events/{id}/participants")
+    public String openEventParticipantsPage(@PathVariable Long id,
+                                            HttpSession session,
+                                            Model model) {
+
+        if (!isAuthenticated(session)) {
+            return "redirect:/LoginPage";
+        }
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        Event event = eventRepository
+                .findByIdAndOrganizerId(id, userId)
+                .orElseThrow(() ->
+                        new RuntimeException("Event not found"));
+
+        model.addAttribute("event", event);
+
+        return "EventParticipantsListPage";
+    }
+
+    @GetMapping("/events/{id}/route")
+    public String openRouteViewPage(@PathVariable Long id,
+                                    HttpSession session,
+                                    Model model) {
+
+        if (!isAuthenticated(session)) {
+            return "redirect:/LoginPage";
+        }
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        Event event = eventRepository
+                .findByIdAndOrganizerId(id, userId)
+                .orElseThrow(() ->
+                        new RuntimeException("Event not found"));
+
+        model.addAttribute("event", event);
+
+        return "RouteViewPage";
     }
 }

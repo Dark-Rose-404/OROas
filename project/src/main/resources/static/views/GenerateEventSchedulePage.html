@@ -251,7 +251,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ startDate: bestStartDate, endDate: bestEndDate })
         });
-        window.location.href = '/EventCreatePage';
+        window.location.href = '/events/create';
       } catch (e) {
         alert('Failed to store schedule in session');
       }

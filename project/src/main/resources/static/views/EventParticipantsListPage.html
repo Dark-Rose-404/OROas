@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Event Participants — OrientApp</title>
+
+    <link rel="stylesheet" href="/css/groups.css">
+
+    <style>
+
+        .participants-page {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .event-info {
+            margin-bottom: 2rem;
+
+            padding: 1.5rem;
+
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+        }
+
+        .event-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+
+        .event-description {
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .participants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .participant-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+
+            padding: 1.5rem;
+
+            transition: 0.2s ease;
+        }
+
+        .participant-card:hover {
+            border-color: var(--green);
+            transform: translateY(-3px);
+        }
+
+        .participant-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            margin-bottom: 1rem;
+        }
+
+        .participant-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .leader-badge {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--green);
+
+            padding: 0.3rem 0.7rem;
+
+            border-radius: 999px;
+
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .participant-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            padding-bottom: 0.5rem;
+
+            border-bottom: 1px solid var(--border);
+        }
+
+        .info-label {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .info-value {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .empty-state {
+            padding: 4rem 2rem;
+            text-align: center;
+
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+
+            color: var(--muted);
+        }
+
+        .actions {
+            margin-top: 2rem;
+
+            display: flex;
+            justify-content: flex-end;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<nav class="topbar">
+
+    <a class="topbar-brand" href="#">
+        ⬡ OrientApp
+    </a>
+
+    <div class="topbar-nav">
+
+        <a href="/MainPage">Events</a>
+
+        <a href="/CreatedEventsPage">
+            Created Events
+        </a>
+
+        <a href="/ProfilePage">
+            Profile
+        </a>
+
+        <a href="/logout"
+           style="color: var(--red)">
+            Logout
+        </a>
+
+    </div>
+
+</nav>
+
+<main class="page-wrapper participants-page">
+
+    <!-- EVENT INFO -->
+
+    <div class="event-info">
+
+        <div class="event-title"
+             th:text="${event.name}">
+            Event Name
+        </div>
+
+        <div class="event-description"
+             th:text="${event.description}">
+            Event Description
+        </div>
+
+    </div>
+
+    <!-- PARTICIPANTS -->
+
+    <div th:if="${#lists.isEmpty(event.groups)}"
+         class="empty-state">
+
+        No participants registered yet.
+
+    </div>
+
+    <div th:unless="${#lists.isEmpty(event.groups)}"
+         class="participants-grid">
+
+        <div class="participant-card"
+             th:each="group : ${event.groups}">
+
+            <div th:each="member : ${group.members}">
+
+                <div class="participant-top">
+
+                    <div class="participant-name"
+                         th:text="${member.participant.firstName + ' ' + member.participant.lastName}">
+                        Participant Name
+                    </div>
+
+                    <div class="leader-badge"
+                         th:if="${member.role.name() == 'leader'}">
+
+                        Leader
+
+                    </div>
+
+                </div>
+
+                <div class="participant-info">
+
+                    <div class="info-row">
+
+                        <div class="info-label">
+                            Group
+                        </div>
+
+                        <div class="info-value"
+                             th:text="'#' + ${group.groupNumber}">
+                            #1
+                        </div>
+
+                    </div>
+
+                    <div class="info-row">
+
+                        <div class="info-label">
+                            Rating
+                        </div>
+
+                        <div class="info-value"
+                             th:text="${member.participant.rating}">
+                            4.5
+                        </div>
+
+                    </div>
+
+                    <div class="info-row">
+
+                        <div class="info-label">
+                            Role
+                        </div>
+
+                        <div class="info-value"
+                             th:text="${member.role}">
+                            participant
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <hr style="margin: 1.5rem 0; border-color: var(--border);">
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ACTIONS -->
+
+    <div class="actions">
+
+        <a href="/CreatedEventsPage"
+           class="btn btn-primary">
+
+            Back
+
+        </a>
+
+    </div>
+
+</main>
+
+</body>
+
+</html>

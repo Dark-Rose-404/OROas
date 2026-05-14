@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Event Route — OrientApp</title>
+
+    <link rel="stylesheet" href="/css/groups.css">
+
+    <style>
+
+        .route-page {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        #map {
+            height: 500px;
+            width: 100%;
+
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+
+            margin-bottom: 2rem;
+        }
+
+        .route-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+
+            padding: 2rem;
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .task-card {
+
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+
+            padding: 1rem 1.2rem;
+
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+
+            transition: 0.2s ease;
+        }
+
+        .task-card:hover {
+            border-color: var(--green);
+            background: rgba(34, 197, 94, 0.05);
+        }
+
+        .task-top {
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .task-title {
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .task-id {
+
+            font-size: 0.8rem;
+            font-weight: 700;
+
+            color: var(--green);
+
+            background: rgba(34, 197, 94, 0.12);
+
+            padding: 0.2rem 0.6rem;
+
+            border-radius: 999px;
+        }
+
+        .task-desc {
+            font-size: 0.92rem;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .task-address {
+
+            font-size: 0.9rem;
+            font-weight: 600;
+
+            color: var(--text);
+
+            padding: 0.5rem 0.75rem;
+
+            border-radius: var(--radius-sm);
+
+            border: 1px solid var(--border);
+
+            background: var(--surface);
+
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .task-address span {
+            font-size: 0.7rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .actions {
+
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+
+            border-top: 1px solid var(--border);
+
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            min-width: 220px;
+        }
+
+        @media (max-width: 768px) {
+
+            .btn {
+                width: 100%;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<nav class="topbar">
+
+    <a class="topbar-brand" href="#">
+        ⬡ OrientApp
+    </a>
+
+    <div class="topbar-nav">
+
+        <a href="/MainPage">Events</a>
+
+        <a href="/CreatedEventsPage">
+            Created Events
+        </a>
+
+        <a href="/ProfilePage">
+            Profile
+        </a>
+
+        <a href="/logout"
+           style="color: var(--red)">
+            Logout
+        </a>
+
+    </div>
+
+</nav>
+
+<main class="page-wrapper route-page">
+
+    <div class="page-header">
+
+        <div>
+
+            <h1 class="page-title"
+                th:text="${event.name}">
+                Event Route
+            </h1>
+
+            <p class="page-subtitle">
+                Optimized event route overview.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- MAP -->
+
+    <div id="map"></div>
+
+    <!-- TASKS -->
+
+    <div class="route-container">
+
+        <div class="task-list">
+
+            <div th:each="task : ${event.tasks}"
+                 class="task-card">
+
+                <div class="task-top">
+
+                    <div class="task-title"
+                         th:text="'Task #' + ${task.number}">
+                        Task
+                    </div>
+
+                    <div class="task-id"
+                         th:text="'#' + ${task.sequenceNumber}">
+                        #1
+                    </div>
+
+                </div>
+
+                <div class="task-desc"
+                     th:text="${task.description}">
+                    Description
+                </div>
+
+                <div class="task-address">
+
+                    <span>Address</span>
+
+                    <div th:text="${task.address}">
+                        Address
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="actions">
+
+            <a href="/CreatedEventsPage"
+               class="btn btn-primary">
+
+                Back
+
+            </a>
+
+        </div>
+
+    </div>
+
+</main>
+
+<!-- GOOGLE MAPS -->
+
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA"></script>
+
+<script th:inline="javascript">
+
+    let map;
+    let directionsService;
+    let directionsRenderer;
+    let markers = [];
+
+    function initMap(routePoints) {
+
+        if (!routePoints || routePoints.length === 0) {
+            return;
+        }
+
+        map = new google.maps.Map(
+            document.getElementById("map"),
+            {
+                zoom: 13,
+                center: routePoints[0]
+            }
+        );
+
+        directionsService =
+            new google.maps.DirectionsService();
+
+        directionsRenderer =
+            new google.maps.DirectionsRenderer({
+                suppressMarkers: true,
+                polylineOptions: {
+                    strokeColor: "#22c55e",
+                    strokeWeight: 5
+                }
+            });
+
+        directionsRenderer.setMap(map);
+
+        drawRoute(routePoints);
+    }
+
+    function clearMarkers() {
+
+        markers.forEach(m => m.setMap(null));
+
+        markers = [];
+    }
+
+    function drawRoute(routePoints) {
+
+        if (routePoints.length < 2) {
+            return;
+        }
+
+        clearMarkers();
+
+        const request = {
+
+            origin: routePoints[0],
+
+            destination:
+                routePoints[routePoints.length - 1],
+
+            waypoints:
+                routePoints
+                    .slice(1, -1)
+                    .map(p => ({
+                        location:
+                            new google.maps.LatLng(
+                                p.lat,
+                                p.lng
+                            ),
+                        stopover: true
+                    })),
+
+            travelMode:
+            google.maps.TravelMode.WALKING,
+
+            optimizeWaypoints: false
+        };
+
+        directionsService.route(
+            request,
+            (result, status) => {
+
+                if (status === "OK") {
+                    directionsRenderer
+                        .setDirections(result);
+                }
+
+            }
+        );
+
+        routePoints.forEach((p, index) => {
+
+            const marker = new google.maps.Marker({
+
+                position: p,
+
+                map: map,
+
+                label: {
+                    text: String(index + 1),
+                    color: "white"
+                },
+
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 12,
+                    fillColor: "#22c55e",
+                    fillOpacity: 1,
+                    strokeWeight: 2,
+                    strokeColor: "#ffffff"
+                }
+
+            });
+
+            markers.push(marker);
+
+        });
+    }
+
+    const routePointsRaw =
+        /*[[${event.tasks}]]*/ [];
+
+    window.onload = () => {
+
+        const routePoints =
+            routePointsRaw
+                .filter(t =>
+                    t.coordinateX != null
+                    && t.coordinateY != null
+                )
+                .map(t => ({
+                    lat: Number(t.coordinateX),
+                    lng: Number(t.coordinateY)
+                }));
+
+        initMap(routePoints);
+    };
+
+</script>
+
+</body>
+
+</html>

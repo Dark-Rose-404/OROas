@@ -1,56 +1,302 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
-    <title>Generate Route</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Route — OrientApp</title>
+
+    <link rel="stylesheet" href="/css/groups.css">
 
     <style>
 
-        body {
-            font-family: Arial;
-            margin: 40px;
+        .route-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
         }
 
-        .task-box {
-            border: 1px solid #ccc;
-            padding: 15px;
-            margin-bottom: 10px;
-            border-radius: 8px;
+        .event-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
         }
 
-        button {
-            padding: 10px 20px;
-            cursor: pointer;
+        .helper-text {
+            color: var(--muted);
+            margin-bottom: 2rem;
+        }
+
+        /* LIST */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+
+        .task-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+
+            padding: 1rem 1.2rem;
+
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+
+            background: var(--surface-2);
+
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .task-item:hover {
+            border-color: var(--green);
+            background: rgba(34, 197, 94, 0.06);
+        }
+
+        .task-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .task-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .task-left input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--green);
+        }
+
+        .task-title {
+            font-weight: 700;
+        }
+
+        .task-badges {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.12);
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .task-desc {
+            font-size: 0.9rem;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        /* BIG ADDRESS BLOCK */
+        .task-address {
+            padding: 0.9rem 1rem;
+            border-radius: var(--radius-md);
+
+            border: 1px solid var(--border);
+            background: var(--surface);
+
+            font-size: 0.95rem;
+            font-weight: 600;
+
+            color: var(--text);
+
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .task-address span {
+            font-size: 0.75rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .task-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 0.5rem;
+        }
+
+        .meta {
+            font-size: 0.85rem;
+            padding: 0.5rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .meta span {
+            display: block;
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+
+        .actions {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            min-width: 220px;
+        }
+
+        @media (max-width: 640px) {
+            .route-container {
+                padding: 1.25rem;
+            }
+
+            .actions {
+                justify-content: stretch;
+            }
+
+            .btn {
+                width: 100%;
+            }
         }
 
     </style>
 </head>
+
 <body>
 
-<h1>Select Tasks for Route</h1>
+<nav class="topbar">
+    <a class="topbar-brand" href="#">⬡ OrientApp</a>
 
-<h3 th:text="${event.name}"></h3>
+    <div class="topbar-nav">
+        <a href="/MainPage">Events</a>
+        <a href="/RegisteredEventsPage">My Events</a>
+        <a href="/EventCreatePage">Create Event</a>
+        <a href="/GroupPage">Groups</a>
+        <a href="/ProfilePage">Profile</a>
+        <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
+    </div>
+</nav>
 
-<form th:action="@{/events/route/generate}" method="post">
+<main class="page-wrapper">
 
-    <div th:each="task : ${tasks}" class="task-card">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Generate Route</h1>
+            <p class="page-subtitle">
+                Select tasks to build the optimal event route.
+            </p>
+        </div>
+    </div>
 
-        <label>
+    <div class="route-container">
 
-            <input type="checkbox"
-                   name="taskIds"
-                   th:value="${task.id}">
+        <div class="event-title" th:text="${event.name}">
+            Event Name
+        </div>
 
-            <strong th:text="'Task ' + ${task.number}"></strong>
+        <p class="helper-text">
+            Choose tasks below. The system will optimize travel order
+            using coordinates, difficulty, and distance.
+        </p>
 
-        </label>
+        <form th:action="@{/events/route/generate}" method="post">
+
+            <div class="task-list">
+
+                <div th:each="task : ${tasks}" class="task-item">
+
+                    <div class="task-top">
+
+                        <div class="task-left">
+
+                            <input type="checkbox"
+                                   name="taskIds"
+                                   th:value="${task.id}">
+
+                            <div class="task-title"
+                                 th:text="'Task ' + ${task.number}">
+                                Task
+                            </div>
+
+                        </div>
+
+                        <div class="task-badges">
+
+                            <span class="badge"
+                                  th:text="${task.category}">
+                                CATEGORY
+                            </span>
+
+                            <span class="badge"
+                                  th:text="${task.points} + ' pts'">
+                                0 pts
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="task-desc"
+                         th:text="${task.description}">
+                        Description
+                    </div>
+
+                    <!-- BIG ADDRESS BLOCK -->
+                    <div class="task-address">
+
+                        <span>Address</span>
+
+                        <div th:text="${task.address}">
+                            Address here
+                        </div>
+
+                    </div>
+
+                    <div class="task-meta">
+
+                        <div class="meta">
+                            <span>Difficulty</span>
+                            <div th:text="${task.difficulty}">0</div>
+                        </div>
+
+                        <div class="meta">
+                            <span>Sequence</span>
+                            <div th:text="${task.sequenceNumber}">0</div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="actions">
+
+                <button type="submit"
+                        class="btn btn-primary">
+
+                    Generate Route
+                </button>
+
+            </div>
+
+        </form>
 
     </div>
 
-    <button type="submit">
-        Generate Route
-    </button>
-
-</form>
+</main>
 
 </body>
 </html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Created Events</title>
+
+    <link rel="stylesheet" href="/css/groups.css">
+
+    <style>
+
+        .events-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .events-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .event-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+
+            overflow: hidden;
+
+            cursor: pointer;
+
+            transition: 0.2s ease;
+        }
+
+        .event-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--green);
+        }
+
+        .event-image {
+            height: 180px;
+            width: 100%;
+            object-fit: cover;
+            background: #222;
+        }
+
+        .event-content {
+            padding: 1.25rem;
+        }
+
+        .event-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .event-description {
+            color: var(--muted);
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+
+        .event-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+
+            font-size: 0.9rem;
+        }
+
+        .event-details {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+
+            display: none;
+        }
+
+        .event-card.active .event-details {
+            display: block;
+        }
+
+        .actions {
+            margin-top: 1rem;
+
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            flex: 1;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<nav class="topbar">
+
+    <a class="topbar-brand" href="#">
+        ⬡ OrientApp
+    </a>
+
+    <div class="topbar-nav">
+        <a href="/MainPage">Events</a>
+        <a href="/CreatedEventsPage">Created Events</a>
+        <a href="/events/create/new">Create Event</a>
+        <a href="/ProfilePage">Profile</a>
+        <a href="/logout" style="color: var(--red)">
+            Logout
+        </a>
+    </div>
+
+</nav>
+
+<main class="page-wrapper events-container">
+
+    <div class="page-header">
+
+        <div>
+            <h1 class="page-title">
+                My Created Events
+            </h1>
+
+            <p class="page-subtitle">
+                Click on an event to see more details.
+            </p>
+        </div>
+
+    </div>
+
+    <div class="events-grid">
+
+        <div class="event-card"
+             th:each="event : ${events}"
+             onclick="toggleCard(this)">
+
+            <img class="event-image"
+                 th:src="${event.thumbnail != null ? event.thumbnail : 'https://placehold.co/600x400'}">
+
+            <div class="event-content">
+
+                <div class="event-title"
+                     th:text="${event.name}">
+                    Event name
+                </div>
+
+                <div class="event-description"
+                     th:text="${event.description}">
+                    Description
+                </div>
+
+                <div class="event-meta">
+
+                    <div>
+                        <strong>Status:</strong>
+                        <span th:text="${event.status}"></span>
+                    </div>
+
+                    <div>
+                        <strong>Start:</strong>
+                        <span th:text="${event.startDate}"></span>
+                    </div>
+
+                    <div>
+                        <strong>End:</strong>
+                        <span th:text="${event.endDate}"></span>
+                    </div>
+
+                </div>
+
+                <div class="event-details">
+
+                    <div>
+                        <strong>Start Address:</strong>
+                        <span th:text="${event.startAddress}"></span>
+                    </div>
+
+                    <div>
+                        <strong>End Address:</strong>
+                        <span th:text="${event.endAddress}"></span>
+                    </div>
+
+                    <div style="margin-top: 1rem;">
+                        <strong>Tasks:</strong>
+                        <ul>
+                            <li th:each="task : ${event.tasks}"
+                                th:text="${task.description}">
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="actions">
+
+                        <a class="btn btn-primary"
+                           th:href="@{'/events/edit/' + ${event.id}}">
+                            Edit
+                        </a>
+
+                        <a class="btn btn-primary"
+                           th:href="@{'/events/' + ${event.id} + '/participants'}">
+                            Participants
+                        </a>
+
+                        <a class="btn btn-primary"
+                           th:href="@{'/events/' + ${event.id} + '/route'}">
+                            View Route
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</main>
+
+<script>
+
+    function toggleCard(card) {
+
+        const allCards = document.querySelectorAll(".event-card");
+
+        allCards.forEach(c => {
+
+            if (c !== card) {
+                c.classList.remove("active");
+            }
+
+        });
+
+        card.classList.toggle("active");
+    }
+
+</script>
+
+</body>
+
+</html>
