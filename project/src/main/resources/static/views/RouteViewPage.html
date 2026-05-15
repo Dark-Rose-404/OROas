@@ -11,148 +11,14 @@
     <title>Event Route — OrientApp</title>
 
     <link rel="stylesheet" href="/css/groups.css">
-
-    <style>
-
-        .route-page {
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-
-        #map {
-            height: 500px;
-            width: 100%;
-
-            border-radius: var(--radius-lg);
-            border: 1px solid var(--border);
-
-            margin-bottom: 2rem;
-        }
-
-        .route-container {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-
-            padding: 2rem;
-        }
-
-        .task-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
-
-        .task-card {
-
-            display: flex;
-            flex-direction: column;
-            gap: 0.6rem;
-
-            padding: 1rem 1.2rem;
-
-            background: var(--surface-2);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-
-            transition: 0.2s ease;
-        }
-
-        .task-card:hover {
-            border-color: var(--green);
-            background: rgba(34, 197, 94, 0.05);
-        }
-
-        .task-top {
-
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .task-title {
-            font-weight: 700;
-            color: var(--text);
-        }
-
-        .task-id {
-
-            font-size: 0.8rem;
-            font-weight: 700;
-
-            color: var(--green);
-
-            background: rgba(34, 197, 94, 0.12);
-
-            padding: 0.2rem 0.6rem;
-
-            border-radius: 999px;
-        }
-
-        .task-desc {
-            font-size: 0.92rem;
-            color: var(--muted);
-            line-height: 1.4;
-        }
-
-        .task-address {
-
-            font-size: 0.9rem;
-            font-weight: 600;
-
-            color: var(--text);
-
-            padding: 0.5rem 0.75rem;
-
-            border-radius: var(--radius-sm);
-
-            border: 1px solid var(--border);
-
-            background: var(--surface);
-
-            display: flex;
-            flex-direction: column;
-            gap: 0.2rem;
-        }
-
-        .task-address span {
-            font-size: 0.7rem;
-            color: var(--muted);
-            font-weight: 500;
-        }
-
-        .actions {
-
-            margin-top: 2rem;
-            padding-top: 1.5rem;
-
-            border-top: 1px solid var(--border);
-
-            display: flex;
-            justify-content: flex-end;
-        }
-
-        .btn {
-            min-width: 220px;
-        }
-
-        @media (max-width: 768px) {
-
-            .btn {
-                width: 100%;
-            }
-
-        }
-
-    </style>
-
+    <link rel="stylesheet" href="/css/route.css">
 </head>
 
 <body>
 
 <nav th:replace="~{fragments/navbar :: header(activePage='manage_events')}"></nav>
 
-<main class="page-wrapper route-page">
+<main class="page-wrapper route-view">
 
     <div class="page-header">
 
@@ -172,38 +38,36 @@
     </div>
 
     <!-- MAP -->
-
-    <div id="map"></div>
+    <div id="map" class="route-view-map"></div>
 
     <!-- TASKS -->
+    <div class="route-view-container">
 
-    <div class="route-container">
-
-        <div class="task-list">
+        <div class="route-view-list">
 
             <div th:each="task : ${event.tasks}"
-                 class="task-card">
+                 class="route-view-card">
 
-                <div class="task-top">
+                <div class="route-view-top">
 
-                    <div class="task-title"
+                    <div class="route-view-title"
                          th:text="'Task #' + ${task.number}">
                         Task
                     </div>
 
-                    <div class="task-id"
+                    <div class="route-view-seq"
                          th:text="'#' + ${task.sequenceNumber}">
                         #1
                     </div>
 
                 </div>
 
-                <div class="task-desc"
+                <div class="route-view-desc"
                      th:text="${task.description}">
                     Description
                 </div>
 
-                <div class="task-address">
+                <div class="route-view-address">
 
                     <span>Address</span>
 
@@ -217,10 +81,11 @@
 
         </div>
 
-        <div class="actions">
+        <!-- ACTIONS -->
+        <div class="route-view-actions">
 
             <a href="/CreatedEventsPage"
-               class="btn btn-primary">
+               class="btn btn-primary route-view-btn">
 
                 Back
 

@@ -1,0 +1,285 @@
+/* =========================================
+   EventCreatePage (Scoped / No Conflicts)
+   ========================================= */
+
+.event-create {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.event-create-card {
+    padding: 2rem;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+.event-create-grid {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.event-create-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.event-create-group label {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.event-create-input,
+.event-create-textarea {
+    width: 100%;
+
+    padding: 0.9rem 1rem;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    background: var(--surface-2);
+    color: var(--text);
+
+    font-size: 0.95rem;
+
+    transition:
+            border-color 0.2s ease,
+            box-shadow 0.2s ease,
+            background 0.2s ease;
+}
+
+.event-create-input:focus,
+.event-create-textarea:focus {
+    outline: none;
+
+    border-color: var(--green);
+
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+}
+
+.event-create-textarea {
+    min-height: 140px;
+    resize: vertical;
+}
+
+/* ===== Section ===== */
+
+.event-create-title {
+    margin-bottom: 0.5rem;
+
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+
+    color: var(--text);
+}
+
+.event-create-helper {
+    margin-bottom: 1.5rem;
+
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+
+/* ===== Quick Actions ===== */
+
+.event-create-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+
+    margin: 2rem 0;
+}
+
+.event-create-feature {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    width: 100%;
+
+    padding: 1.2rem;
+
+    background: var(--surface-2);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    color: var(--text);
+    text-align: left;
+
+    cursor: pointer;
+
+    transition:
+            transform 0.2s ease,
+            border-color 0.2s ease,
+            background 0.2s ease;
+}
+
+.event-create-feature:hover {
+    transform: translateY(-2px);
+
+    border-color: var(--green);
+
+    background: rgba(34, 197, 94, 0.08);
+}
+
+.event-create-feature-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 52px;
+    height: 52px;
+
+    border-radius: 14px;
+
+    background: rgba(34, 197, 94, 0.12);
+
+    font-size: 1.4rem;
+}
+
+.event-create-feature-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.event-create-feature-content strong {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.event-create-feature-content p {
+    margin: 0;
+
+    color: var(--muted);
+
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+/* ===== Footer Actions ===== */
+
+.event-create-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+
+    border-top: 1px solid var(--border);
+}
+
+.event-create-btn {
+    min-width: 160px;
+    justify-content: center;
+}
+
+/* ===== Responsive ===== */
+
+@media (max-width: 640px) {
+
+    .event-create-card {
+        padding: 1.25rem;
+    }
+
+    .event-create-footer {
+        flex-direction: column;
+    }
+
+    .event-create-btn {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   EventEditPage (Scoped / No Conflicts)
+   ========================================= */
+
+.event-edit {
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+.event-edit-card {
+    padding: 2rem;
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+/* ===== Form ===== */
+
+.event-edit-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    margin-bottom: 1.5rem;
+}
+
+.event-edit-group label {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.event-edit-input,
+.event-edit-textarea {
+    width: 100%;
+
+    padding: 0.9rem 1rem;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    background: var(--surface-2);
+    color: var(--text);
+
+    font-size: 0.95rem;
+
+    transition:
+            border-color 0.2s ease,
+            box-shadow 0.2s ease;
+}
+
+.event-edit-input:focus,
+.event-edit-textarea:focus {
+    outline: none;
+
+    border-color: var(--green);
+
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+}
+
+.event-edit-textarea {
+    min-height: 140px;
+    resize: vertical;
+}
+
+/* ===== Actions ===== */
+
+.event-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+
+    margin-top: 2rem;
+}
+
+@media (max-width: 640px) {
+
+    .event-edit-card {
+        padding: 1.25rem;
+    }
+
+    .event-edit-actions {
+        flex-direction: column;
+    }
+}

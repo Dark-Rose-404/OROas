@@ -7,223 +7,24 @@
     <title>Generate Route — OrientApp</title>
 
     <link rel="stylesheet" href="/css/groups.css">
-
-    <style>
-
-        .route-container {
-            max-width: 900px;
-            margin: 0 auto;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 2rem;
-        }
-
-        .event-title {
-            font-family: 'Syne', sans-serif;
-            font-size: 1.3rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-        }
-
-        .helper-text {
-            color: var(--muted);
-            margin-bottom: 2rem;
-        }
-
-        /* ADDRESS SELECTORS */
-
-        .route-address-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
-
-        .address-group {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        .address-group label {
-            font-size: 0.9rem;
-            font-weight: 700;
-        }
-
-        .address-group input {
-            width: 100%;
-            padding: 0.9rem 1rem;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--text);
-            font-size: 0.95rem;
-        }
-
-        /* LIST */
-
-        .task-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.9rem;
-        }
-
-        .task-item {
-            display: flex;
-            flex-direction: column;
-            gap: 0.7rem;
-
-            padding: 1rem 1.2rem;
-
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-
-            background: var(--surface-2);
-
-            transition: border-color 0.2s ease, background 0.2s ease;
-        }
-
-        .task-item:hover {
-            border-color: var(--green);
-            background: rgba(34, 197, 94, 0.06);
-        }
-
-        .task-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .task-left {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .task-left input {
-            width: 16px;
-            height: 16px;
-            accent-color: var(--green);
-        }
-
-        .task-title {
-            font-weight: 700;
-        }
-
-        .task-badges {
-            display: flex;
-            gap: 0.5rem;
-        }
-
-        .badge {
-            font-size: 0.75rem;
-            padding: 0.2rem 0.55rem;
-            border-radius: 999px;
-            background: rgba(34, 197, 94, 0.12);
-            color: var(--green);
-            font-weight: 700;
-        }
-
-        .task-desc {
-            font-size: 0.9rem;
-            color: var(--muted);
-            line-height: 1.4;
-        }
-
-        .task-address {
-            padding: 0.9rem 1rem;
-            border-radius: var(--radius-md);
-
-            border: 1px solid var(--border);
-            background: var(--surface);
-
-            font-size: 0.95rem;
-            font-weight: 600;
-
-            color: var(--text);
-
-            display: flex;
-            flex-direction: column;
-            gap: 0.3rem;
-        }
-
-        .task-address span {
-            font-size: 0.75rem;
-            color: var(--muted);
-            font-weight: 500;
-        }
-
-        .task-meta {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 0.5rem;
-        }
-
-        .meta {
-            font-size: 0.85rem;
-            padding: 0.5rem;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border);
-            background: var(--surface);
-        }
-
-        .meta span {
-            display: block;
-            font-size: 0.7rem;
-            color: var(--muted);
-        }
-
-        .actions {
-            margin-top: 2rem;
-            padding-top: 1.5rem;
-            border-top: 1px solid var(--border);
-
-            display: flex;
-            justify-content: flex-end;
-        }
-
-        .btn {
-            min-width: 220px;
-        }
-
-        @media (max-width: 640px) {
-
-            .route-container {
-                padding: 1.25rem;
-            }
-
-            .route-address-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .actions {
-                justify-content: stretch;
-            }
-
-            .btn {
-                width: 100%;
-            }
-        }
-
-    </style>
+    <link rel="stylesheet" href="/css/route.css">
 </head>
 
 <body>
 
 <nav th:replace="~{fragments/navbar :: header(activePage='create_event')}"></nav>
 
-<main class="page-wrapper">
+<main class="page-wrapper route-select">
 
     <div class="page-header">
 
         <div>
 
-            <h1 class="page-title">
+            <h1 class="page-title route-select-title">
                 Generate Route
             </h1>
 
-            <p class="page-subtitle">
+            <p class="page-subtitle route-select-helper">
                 Select tasks to build the optimal event route.
             </p>
 
@@ -231,14 +32,14 @@
 
     </div>
 
-    <div class="route-container">
+    <div class="route-select-container">
 
-        <div class="event-title"
+        <div class="route-select-title"
              th:text="${event.name}">
             Event Name
         </div>
 
-        <p class="helper-text">
+        <p class="route-select-helper">
             Choose tasks below. The system will optimize travel order
             using coordinates, difficulty, and distance.
         </p>
@@ -246,17 +47,13 @@
         <form th:action="@{/events/route/generate}"
               method="post">
 
-            <!-- START / END ADDRESSES -->
+            <!-- ADDRESS GRID -->
 
-            <div class="route-address-grid">
+            <div class="route-select-address-grid">
 
-                <!-- START -->
+                <div class="route-select-address-group">
 
-                <div class="address-group">
-
-                    <label>
-                        Route Start Address
-                    </label>
+                    <label>Route Start Address</label>
 
                     <input type="text"
                            id="startSearchBox"
@@ -264,13 +61,9 @@
 
                 </div>
 
-                <!-- END -->
+                <div class="route-select-address-group">
 
-                <div class="address-group">
-
-                    <label>
-                        Route End Address
-                    </label>
+                    <label>Route End Address</label>
 
                     <input type="text"
                            id="endSearchBox"
@@ -280,64 +73,46 @@
 
             </div>
 
-            <!-- HIDDEN START -->
+            <!-- HIDDEN FIELDS -->
 
-            <input type="hidden"
-                   name="startAddress"
-                   id="startAddress">
+            <input type="hidden" name="startAddress" id="startAddress">
+            <input type="hidden" name="startCoordinateX" id="startLat">
+            <input type="hidden" name="startCoordinateY" id="startLng">
 
-            <input type="hidden"
-                   name="startCoordinateX"
-                   id="startLat">
+            <input type="hidden" name="endAddress" id="endAddress">
+            <input type="hidden" name="endCoordinateX" id="endLat">
+            <input type="hidden" name="endCoordinateY" id="endLng">
 
-            <input type="hidden"
-                   name="startCoordinateY"
-                   id="startLng">
+            <!-- TASK LIST -->
 
-            <!-- HIDDEN END -->
-
-            <input type="hidden"
-                   name="endAddress"
-                   id="endAddress">
-
-            <input type="hidden"
-                   name="endCoordinateX"
-                   id="endLat">
-
-            <input type="hidden"
-                   name="endCoordinateY"
-                   id="endLng">
-
-            <!-- TASKS -->
-
-            <div class="task-list">
+            <div class="route-select-list">
 
                 <div th:each="task : ${tasks}"
-                     class="task-item">
+                     class="route-select-item">
 
-                    <div class="task-top">
+                    <div class="route-select-top">
 
-                        <div class="task-left">
+                        <div class="route-select-left">
 
                             <input type="checkbox"
                                    name="taskIds"
                                    th:value="${task.id}">
 
-                            <div class="task-title"
+                            <div class="route-select-task-title"
                                  th:text="'Task ' + ${task.number}">
                                 Task
                             </div>
 
                         </div>
 
-                        <div class="task-badges">
+                        <div class="route-select-badges">
 
-                            <span class="badge"
+                            <span class="route-select-badge"
                                   th:text="${task.category}">
                                 CATEGORY
                             </span>
 
-                            <span class="badge"
+                            <span class="route-select-badge"
                                   th:text="${task.points} + ' pts'">
                                 0 pts
                             </span>
@@ -346,12 +121,12 @@
 
                     </div>
 
-                    <div class="task-desc"
+                    <div class="route-select-desc"
                          th:text="${task.description}">
                         Description
                     </div>
 
-                    <div class="task-address">
+                    <div class="route-select-address">
 
                         <span>Address</span>
 
@@ -361,14 +136,14 @@
 
                     </div>
 
-                    <div class="task-meta">
+                    <div class="route-select-meta">
 
-                        <div class="meta">
+                        <div class="route-select-meta-box">
                             <span>Difficulty</span>
                             <div th:text="${task.difficulty}">0</div>
                         </div>
 
-                        <div class="meta">
+                        <div class="route-select-meta-box">
                             <span>Sequence</span>
                             <div th:text="${task.sequenceNumber}">0</div>
                         </div>
@@ -379,10 +154,12 @@
 
             </div>
 
-            <div class="actions">
+            <!-- ACTIONS -->
+
+            <div class="route-select-actions">
 
                 <button type="submit"
-                        class="btn btn-primary">
+                        class="btn btn-primary route-select-btn">
 
                     Generate Route
 
@@ -396,103 +173,44 @@
 
 </main>
 
-<!-- GOOGLE MAPS -->
-
-<script
-        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&libraries=places">
-</script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&libraries=places"></script>
 
 <script>
-
     let startAutocomplete;
     let endAutocomplete;
 
     window.onload = () => {
-
-        initializeAutocomplete();
+        initAutocomplete();
     };
 
-    function initializeAutocomplete() {
+    function initAutocomplete() {
 
-        const startInput =
-            document.getElementById("startSearchBox");
+        const startInput = document.getElementById("startSearchBox");
+        const endInput = document.getElementById("endSearchBox");
 
-        const endInput =
-            document.getElementById("endSearchBox");
+        if (!startInput || !endInput) return;
 
-        startAutocomplete =
-            new google.maps.places.Autocomplete(startInput);
+        startAutocomplete = new google.maps.places.Autocomplete(startInput);
+        endAutocomplete = new google.maps.places.Autocomplete(endInput);
 
-        endAutocomplete =
-            new google.maps.places.Autocomplete(endInput);
+        startAutocomplete.addListener("place_changed", () => {
+            const place = startAutocomplete.getPlace();
+            if (!place.geometry) return;
 
-        /* START ADDRESS */
+            document.getElementById("startAddress").value = place.formatted_address;
+            document.getElementById("startLat").value = place.geometry.location.lat();
+            document.getElementById("startLng").value = place.geometry.location.lng();
+        });
 
-        startAutocomplete.addListener(
-            "place_changed",
-            () => {
+        endAutocomplete.addListener("place_changed", () => {
+            const place = endAutocomplete.getPlace();
+            if (!place.geometry) return;
 
-                const place =
-                    startAutocomplete.getPlace();
-
-                if (!place.geometry) {
-                    return;
-                }
-
-                const lat =
-                    place.geometry.location.lat();
-
-                const lng =
-                    place.geometry.location.lng();
-
-                document.getElementById(
-                    "startAddress"
-                ).value = place.formatted_address;
-
-                document.getElementById(
-                    "startLat"
-                ).value = lat;
-
-                document.getElementById(
-                    "startLng"
-                ).value = lng;
-            }
-        );
-
-        /* END ADDRESS */
-
-        endAutocomplete.addListener(
-            "place_changed",
-            () => {
-
-                const place =
-                    endAutocomplete.getPlace();
-
-                if (!place.geometry) {
-                    return;
-                }
-
-                const lat =
-                    place.geometry.location.lat();
-
-                const lng =
-                    place.geometry.location.lng();
-
-                document.getElementById(
-                    "endAddress"
-                ).value = place.formatted_address;
-
-                document.getElementById(
-                    "endLat"
-                ).value = lat;
-
-                document.getElementById(
-                    "endLng"
-                ).value = lng;
-            }
-        );
+            document.getElementById("endAddress").value = place.formatted_address;
+            document.getElementById("endLat").value = place.geometry.location.lat();
+            document.getElementById("endLng").value = place.geometry.location.lng();
+        });
     }
-
 </script>
 
 </body>

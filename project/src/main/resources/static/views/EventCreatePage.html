@@ -7,182 +7,7 @@
     <title>Create Event — OrientApp</title>
 
     <link rel="stylesheet" href="/css/groups.css">
-
-    <style>
-
-        .create-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 2rem;
-            max-width: 760px;
-            margin: 0 auto;
-        }
-
-        .form-grid {
-            display: grid;
-            gap: 1.5rem;
-        }
-
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 0.4rem;
-        }
-
-        .form-group label {
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .form-group input,
-        .form-group textarea {
-            width: 100%;
-            padding: 0.9rem 1rem;
-
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border);
-
-            background: var(--surface-2);
-            color: var(--text);
-
-            font-size: 0.95rem;
-
-            transition:
-                    border-color 0.2s ease,
-                    box-shadow 0.2s ease,
-                    background 0.2s ease;
-        }
-
-        .form-group input:focus,
-        .form-group textarea:focus {
-            outline: none;
-            border-color: var(--green);
-            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
-        }
-
-        .form-group textarea {
-            min-height: 140px;
-            resize: vertical;
-        }
-
-        .section-title {
-            font-family: 'Syne', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-            color: var(--text);
-        }
-
-        .helper-text {
-            color: var(--muted);
-            font-size: 0.92rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .quick-actions {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 1rem;
-
-            margin-top: 2rem;
-            margin-bottom: 2rem;
-        }
-
-        .feature-btn {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-
-            width: 100%;
-            padding: 1.2rem;
-
-            background: var(--surface-2);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-
-            color: var(--text);
-            text-align: left;
-
-            cursor: pointer;
-
-            transition:
-                    transform 0.2s ease,
-                    border-color 0.2s ease,
-                    background 0.2s ease;
-        }
-
-        .feature-btn:hover {
-            transform: translateY(-2px);
-            border-color: var(--green);
-            background: rgba(34, 197, 94, 0.08);
-        }
-
-        .feature-icon {
-            width: 52px;
-            height: 52px;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            border-radius: 14px;
-
-            background: rgba(34, 197, 94, 0.12);
-
-            font-size: 1.4rem;
-        }
-
-        .feature-content {
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-        }
-
-        .feature-content strong {
-            font-size: 1rem;
-            font-weight: 700;
-        }
-
-        .feature-content p {
-            margin: 0;
-            font-size: 0.9rem;
-            color: var(--muted);
-            line-height: 1.4;
-        }
-
-        .action-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 1rem;
-
-            margin-top: 2rem;
-            padding-top: 1.5rem;
-
-            border-top: 1px solid var(--border);
-        }
-
-        .btn {
-            min-width: 160px;
-            justify-content: center;
-        }
-
-        @media (max-width: 640px) {
-
-            .create-card {
-                padding: 1.25rem;
-            }
-
-            .action-buttons {
-                flex-direction: column;
-            }
-
-            .btn {
-                width: 100%;
-            }
-        }
-
-    </style>
+    <link rel="stylesheet" href="/css/eventCreate.css">
 </head>
 
 <body>
@@ -209,110 +34,117 @@
 
     </div>
 
-    <div class="create-card">
-        <!-- MAIN EVENT FORM -->
-        <form id="eventForm"
-              th:action="@{/events/create/final}"
-              method="post">
+    <div class="event-create">
 
-            <div class="section-title">
-                Event Information
-            </div>
+        <div class="event-create-card">
 
-            <p class="helper-text">
-                Fill in the details before creating your event.
-            </p>
+            <!-- MAIN EVENT FORM -->
+            <form id="eventForm"
+                  th:action="@{/events/create/final}"
+                  method="post">
 
-            <div class="form-grid">
-
-                <div class="form-group">
-
-                    <label for="name">
-                        Event Name
-                    </label>
-
-                    <input type="text"
-                           id="name"
-                           name="name"
-                           placeholder="Enter event name"
-                           th:value="${event.name}">
-
+                <div class="event-create-title">
+                    Event Information
                 </div>
 
-                <div class="form-group">
+                <p class="event-create-helper">
+                    Fill in the details before creating your event.
+                </p>
 
-                    <label for="description">
-                        Description
-                    </label>
+                <div class="event-create-grid">
 
-                    <textarea id="description"
-                              name="description"
-                              placeholder="Describe your event..."
-                              th:text="${event.description}"></textarea>
+                    <div class="event-create-group">
 
-                </div>
+                        <label for="name">
+                            Event Name
+                        </label>
 
-            </div>
-
-            <div class="quick-actions">
-
-                <button type="button"
-                        class="feature-btn"
-                        onclick="openRoutePage()">
-
-                <span class="feature-icon">
-                    🛣
-                </span>
-
-                    <div class="feature-content">
-
-                        <strong>
-                            Generate Route
-                        </strong>
-
-                        <p>
-                            Plan and optimize your event route.
-                        </p>
+                        <input type="text"
+                               id="name"
+                               name="name"
+                               class="event-create-input"
+                               placeholder="Enter event name"
+                               th:value="${event.name}">
 
                     </div>
 
-                </button>
+                    <div class="event-create-group">
 
-                <button type="button"
-                        class="feature-btn"
-                        onclick="openSchedulePage()">
+                        <label for="description">
+                            Description
+                        </label>
 
-                <span class="feature-icon">
-                    📅
-                </span>
-
-                    <div class="feature-content">
-
-                        <strong>
-                            Generate Schedule
-                        </strong>
-
-                        <p>
-                            Find the best event dates automatically.
-                        </p>
+                        <textarea id="description"
+                                  name="description"
+                                  class="event-create-textarea"
+                                  placeholder="Describe your event..."
+                                  th:text="${event.description}"></textarea>
 
                     </div>
 
-                </button>
+                </div>
 
-            </div>
+                <div class="event-create-actions-grid">
 
-            <div class="action-buttons">
+                    <button type="button"
+                            class="event-create-feature"
+                            onclick="openRoutePage()">
 
-                <button type="submit"
-                        class="btn btn-primary">
+                        <span class="event-create-feature-icon">
+                            🛣
+                        </span>
 
-                    Create Event
-                </button>
+                        <div class="event-create-feature-content">
 
-            </div>
+                            <strong>
+                                Generate Route
+                            </strong>
 
-        </form>
+                            <p>
+                                Plan and optimize your event route.
+                            </p>
+
+                        </div>
+
+                    </button>
+
+                    <button type="button"
+                            class="event-create-feature"
+                            onclick="openSchedulePage()">
+
+                        <span class="event-create-feature-icon">
+                            📅
+                        </span>
+
+                        <div class="event-create-feature-content">
+
+                            <strong>
+                                Generate Schedule
+                            </strong>
+
+                            <p>
+                                Find the best event dates automatically.
+                            </p>
+
+                        </div>
+
+                    </button>
+
+                </div>
+
+                <div class="event-create-footer">
+
+                    <button type="submit"
+                            class="btn btn-primary event-create-btn">
+
+                        Create Event
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
 
     </div>
 

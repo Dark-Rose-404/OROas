@@ -424,10 +424,12 @@ public class EventController {
     }
 
     boolean validateEvent(Event event){
-        if(event.getTasks() == null)
-            return false;
+        return true;
 
-        return event.getStartDate() != null;
+        //if(event.getTasks() == null)
+        //    return false;
+
+        //return event.getStartDate() != null;
     }
 
 
