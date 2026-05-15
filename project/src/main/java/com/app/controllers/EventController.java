@@ -98,7 +98,7 @@ public class EventController {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
         try {
-            EventDTO event = eventService.getEventById(eventId);
+            EventDTO event = eventService.getEventData(eventId);
             model.addAttribute("event", event);
         } catch (RuntimeException e) {
             model.addAttribute("event", null);
@@ -113,7 +113,7 @@ public class EventController {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
         try {
-            EventDTO event = eventService.getEventById(eventId);
+            EventDTO event = eventService.getEventData(eventId);
             model.addAttribute("event", event);
         } catch (RuntimeException e) {
             model.addAttribute("event", null);
@@ -464,11 +464,11 @@ public class EventController {
 
     @GetMapping("/api/events/{id}")
     @ResponseBody
-    public ResponseEntity<?> getEventById(@PathVariable Long id) {
+    public ResponseEntity<?> getEventData(@PathVariable Long id) {
 
         try {
 
-            EventDTO event = eventService.getEventById(id);
+            EventDTO event = eventService.getEventData(id);
 
             return ResponseEntity.ok(event);
 
@@ -505,7 +505,7 @@ public class EventController {
 
         try {
 
-            EventDTO event = eventService.getEventById(id);
+            EventDTO event = eventService.getEventData(id);
 
             if (event.getOrganizerId() == null) {
                 return ResponseEntity.ok(List.of());

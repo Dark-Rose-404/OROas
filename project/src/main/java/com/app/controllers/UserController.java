@@ -341,9 +341,9 @@ public class UserController {
     //           alt [Wants to confirm]
     //             → :Participant → :RegisteredEventsPage: confirmCancellation()
     //             → :RegisteredEventsPage → :UserController: removeParticipant()
-    //             → :UserController → :Participant: remove()
+    //             → :UserController → :Participant: removeParticipant()
     //             → :Participant → :UserController: removed
-    //             → :UserController → :Registration: remove()
+    //             → :UserController → :Registration: removeRegistration()
     //             → :Registration → :UserController: removed
     //             → :UserController → :RegisteredEventsPage: participantDeleted
     //             → :RegisteredEventsPage → :Participant: hideConfirmScreen
@@ -367,19 +367,29 @@ public class UserController {
         }
 
         try {
-            // :UserController → :Participant: remove()
+            // :UserController → :Participant: removeParticipant()
             // :Participant → :UserController: removed
-            Participant participant = participantRepository.findById(userId)
-                    .orElseThrow(() -> new RuntimeException("Participant not found"));
+            Participant participant = removeParticipant(userId);
 
-            // :UserController → :Registration: remove()
+            // :UserController → :Registration: removeRegistration()
             // :Registration → :UserController: removed
-            eventService.cancelRegistration(participant.getId(), eventId);
+            removeRegistration(participant.getId(), eventId);
 
             // :UserController → :RegisteredEventsPage: participantDeleted
             return ResponseEntity.ok(Map.of("participantDeleted", true, "message", "Participation cancelled successfully!"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    // :UserController → :Participant: removeParticipant()
+    private Participant removeParticipant(Long userId) {
+        return participantRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Participant not found"));
+    }
+
+    // :UserController → :Registration: removeRegistration()
+    private void removeRegistration(Long participantId, Long eventId) {
+        eventService.cancelRegistration(participantId, eventId);
     }
 }
