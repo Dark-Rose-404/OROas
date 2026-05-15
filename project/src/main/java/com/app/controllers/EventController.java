@@ -329,17 +329,12 @@ public class EventController {
 
     @PostMapping("/events/schedule")
     public String openGenerateEventSchedulePage(@ModelAttribute Event formEvent,
-                                                HttpSession session,
-                                                Model model) {
+                                                HttpSession session, Model model) {
 
         Event event = getDraftEvent(session);
-
         updateDraftEvent(event, formEvent);
-
         session.setAttribute("eventDraft", event);
-
         model.addAttribute("event", event);
-
         return "GenerateEventSchedulePage";
     }
 
@@ -359,17 +354,13 @@ public class EventController {
 
     @PostMapping("/api/events/update-schedule-view")
     @ResponseBody
-    public ResponseEntity<ScheduleResponse> updateScheduleView(@RequestBody ScheduleRequest request) {
+    public ResponseEntity<ScheduleResponse> updateSchedule(@RequestBody ScheduleRequest request) {
 
-        if (request.getDuration() == null
-                && request.getStartDate() != null
+        if (request.getDuration() == null && request.getStartDate() != null
                 && request.getEndDate() != null) {
 
             request.setDuration(
-                    (int) ChronoUnit.DAYS.between(
-                            request.getStartDate(),
-                            request.getEndDate()
-                    ) + 1
+                    (int) ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1
             );
         }
 

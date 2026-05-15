@@ -7,6 +7,7 @@ import com.app.repositories.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -168,9 +169,9 @@ public class EventService {
         int n = request.getDuration() != null ? request.getDuration() : 1;
 
         // getUsers()
-        List<Participant> participants = participantRepository.findAll();
+        List<Participant> participants = getUsers();
         // getEvents()
-        List<Event> allEvents = eventRepository.findAll();
+        List<Event> allEvents = getEvents();
 
         List<com.app.dto.ScheduleResponse.DayScore> dayScores = new java.util.ArrayList<>();
         java.time.LocalDate current = start;
@@ -181,11 +182,11 @@ public class EventService {
             // Loop(AllUsers)
             for (Participant p : participants) {
                 boolean isFree = false;
-                // getUsersDays()
-                // checkIfUserIsFreeThisDay()
                 if (p.getFreeDays() != null) {
+                    // getUsersDays()
                     for (FreeDay fd : p.getFreeDays()) {
-                        if (fd.getDate().equals(current)) {
+                        // checkIfUserIsFreeThisDay()
+                        if (isUserFreeThisDay(fd, current)) {
                             isFree = true;
                             break;
                         }
@@ -193,21 +194,21 @@ public class EventService {
                 }
                 // opt(free) { addToDaysRelevancyScore() }
                 if (isFree)
-                    score++;
+                    score = addToDaysRelevancyScore(score);
             }
 
-            // checkIfEventIsHappeningThisDay()
+            // AllEvents()
             for (Event e : allEvents) {
-                if (e.getStartDate() == null || e.getEndDate() == null)
-                    continue;
+                // checkIfEventIsHappeningThisDay()
+                boolean isHappening = checkIfEventIsHappeningThisDay(e, current);
                 // opt(not happening) { addToDaysRelevancyScore() }
-                if (current.isBefore(e.getStartDate()) || current.isAfter(e.getEndDate())) {
-                    score++;
+                if (!isHappening) {
+                    score = addToDaysRelevancyScore(score);
                 }
             }
 
             // saveDayRelevancyScore()
-            dayScores.add(new com.app.dto.ScheduleResponse.DayScore(current, score));
+            saveDayRelevancyScore(dayScores, current, score);
             current = current.plusDays(1);
         }
 
@@ -219,15 +220,12 @@ public class EventService {
             // Loop(AllDays)
             for (int i = 0; i <= dayScores.size() - n; i++) {
                 // AddNDaysScore()
-                int currentWindowScore = 0;
-                for (int j = 0; j < n; j++) {
-                    currentWindowScore += dayScores.get(i + j).getScore();
-                }
+                int currentWindowScore = addNDaysScore(dayScores, i, n);
                 // checkIfScheduleIsBetter()
-                if (currentWindowScore > maxScore) {
+                if (isScheduleBetter(currentWindowScore, maxScore)) {
                     maxScore = currentWindowScore;
                     // opt(better) { saveAsCurrentBestSchedule() }
-                    bestStart = dayScores.get(i).getDate();
+                    bestStart = saveAsCurrentBestSchedule(dayScores, i);
                 }
             }
         }
@@ -238,6 +236,48 @@ public class EventService {
         response.setDays(dayScores);
         return response;
     }
+    /// -----------------------------------------------------------
+    /// Functions for shcedule generation
+    ///  ----------------------------------------------------------
+    private List<Participant> getUsers() {
+        return participantRepository.findAll();
+    }
+
+    private List<Event> getEvents() {
+        return eventRepository.findAll();
+    }
+    private boolean isUserFreeThisDay(FreeDay freeDay, LocalDate current) {
+        return freeDay.getDate().equals(current);
+    }
+    private int addToDaysRelevancyScore(int score) {
+        return score + 1;
+    }
+    private boolean checkIfEventIsHappeningThisDay(Event event, LocalDate current) {
+        if (event.getStartDate() == null || event.getEndDate() == null) {
+            return false;
+        }
+        return !current.isBefore(event.getStartDate()) && !current.isAfter(event.getEndDate());
+    }
+    private void saveDayRelevancyScore(List<com.app.dto.ScheduleResponse.DayScore> dayScores,
+            LocalDate current, int score) {
+        dayScores.add(new com.app.dto.ScheduleResponse.DayScore(current, score));
+    }
+    private int addNDaysScore(List<com.app.dto.ScheduleResponse.DayScore> dayScores, int startIndex,
+            int duration) {
+        int score = 0;
+        for (int i = 0; i < duration; i++) {
+            score += dayScores.get(startIndex + i).getScore();
+        }
+        return score;
+    }
+    private boolean isScheduleBetter(int currentWindowScore, int maxScore) {
+        return currentWindowScore > maxScore;
+    }
+    private LocalDate saveAsCurrentBestSchedule(List<com.app.dto.ScheduleResponse.DayScore> dayScores,
+            int index) {
+        return dayScores.get(index).getDate();
+    }
+    /// ---------------------------------------------------------------
 
     // HELPERS
     // ----------------------------------------------------------------
