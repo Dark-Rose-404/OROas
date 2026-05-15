@@ -61,11 +61,12 @@
     <!-- ── Toast container ────────────────────────────────────── -->
     <div class="toast-container" id="toastContainer"></div>
 
-    <script>
+    <script th:inline="javascript">
         // ── Config ──────────────────────────────────────────────────
         const API_EVENTS = '/api/events';
 
         const ME_ID = 1;
+        const CURRENT_USER_ROLE = /*[[${userRole}]]*/ 'guest';
 
         let allEvents = [];
         let recommendedIds = new Set();
@@ -206,7 +207,7 @@
                     </div>
                 </div>
                 <div class="event-card-footer">
-                    ${event.status === 'not_started'
+                    ${event.status === 'not_started' && CURRENT_USER_ROLE === 'participant'
                     ? `<button class="btn btn-primary btn-sm" onclick="showRegistrationPage(event, ${event.id})">Register</button>`
                     : ''}
                     <button class="btn btn-ghost btn-sm" onclick="viewEvent(${event.id})">View Details →</button>

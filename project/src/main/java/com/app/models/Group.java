@@ -32,7 +32,7 @@ public class Group {
     private List<GroupMember> members;
 
     @JsonIgnore
-    @OneToMany(mappedBy = "group", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "group", fetch = FetchType.LAZY)
     private List<Registration> registrations;
 
     @ManyToMany

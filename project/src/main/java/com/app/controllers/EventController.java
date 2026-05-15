@@ -20,6 +20,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,8 +80,13 @@ public class EventController {
 
         draft.setName(formEvent.getName());
         draft.setDescription(formEvent.getDescription());
-        draft.setStartDate(formEvent.getStartDate());
-        draft.setEndDate(formEvent.getEndDate());
+
+        if (formEvent.getStartDate() != null) {
+            draft.setStartDate(formEvent.getStartDate());
+        }
+        if (formEvent.getEndDate() != null) {
+            draft.setEndDate(formEvent.getEndDate());
+        }
     }
 
     // ============================================================
@@ -92,7 +98,7 @@ public class EventController {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
         try {
-            EventDTO event = eventService.getEventById(eventId);
+            EventDTO event = eventService.getEventData(eventId);
             model.addAttribute("event", event);
         } catch (RuntimeException e) {
             model.addAttribute("event", null);
@@ -107,7 +113,7 @@ public class EventController {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
         try {
-            EventDTO event = eventService.getEventById(eventId);
+            EventDTO event = eventService.getEventData(eventId);
             model.addAttribute("event", event);
         } catch (RuntimeException e) {
             model.addAttribute("event", null);
@@ -323,17 +329,12 @@ public class EventController {
 
     @PostMapping("/events/schedule")
     public String openGenerateEventSchedulePage(@ModelAttribute Event formEvent,
-                                                HttpSession session,
-                                                Model model) {
+                                                HttpSession session, Model model) {
 
         Event event = getDraftEvent(session);
-
         updateDraftEvent(event, formEvent);
-
         session.setAttribute("eventDraft", event);
-
         model.addAttribute("event", event);
-
         return "GenerateEventSchedulePage";
     }
 
@@ -353,17 +354,13 @@ public class EventController {
 
     @PostMapping("/api/events/update-schedule-view")
     @ResponseBody
-    public ResponseEntity<ScheduleResponse> updateScheduleView(@RequestBody ScheduleRequest request) {
+    public ResponseEntity<ScheduleResponse> updateSchedule(@RequestBody ScheduleRequest request) {
 
-        if (request.getDuration() == null
-                && request.getStartDate() != null
+        if (request.getDuration() == null && request.getStartDate() != null
                 && request.getEndDate() != null) {
 
             request.setDuration(
-                    (int) ChronoUnit.DAYS.between(
-                            request.getStartDate(),
-                            request.getEndDate()
-                    ) + 1
+                    (int) ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate()) + 1
             );
         }
 
@@ -377,6 +374,12 @@ public class EventController {
     public ResponseEntity<?> storeSessionSchedule(@RequestBody ScheduleRequest request, HttpSession session) {
         session.setAttribute("tempEventStartDate", request.getStartDate());
         session.setAttribute("tempEventEndDate", request.getEndDate());
+
+        Event event = getDraftEvent(session);
+        event.setStartDate(request.getStartDate());
+        event.setEndDate(request.getEndDate());
+        session.setAttribute("eventDraft", event);
+
         return ResponseEntity.ok().build();
     }
 
@@ -385,9 +388,18 @@ public class EventController {
     // ============================================================
 
     @PostMapping("/events/create/final")
-    public String createEvent(HttpSession session) {
+    public String createEvent(@ModelAttribute Event formEvent, HttpSession session) {
 
-        Event event = (Event) session.getAttribute("eventDraft");
+        Event event = getDraftEvent(session);
+
+        updateDraftEvent(event, formEvent);
+
+        if (event.getStartDate() == null) {
+            event.setStartDate((LocalDate) session.getAttribute("tempEventStartDate"));
+        }
+        if (event.getEndDate() == null) {
+            event.setEndDate((LocalDate) session.getAttribute("tempEventEndDate"));
+        }
 
         Long userId = (Long) session.getAttribute("userId");
 
@@ -452,11 +464,11 @@ public class EventController {
 
     @GetMapping("/api/events/{id}")
     @ResponseBody
-    public ResponseEntity<?> getEventById(@PathVariable Long id) {
+    public ResponseEntity<?> getEventData(@PathVariable Long id) {
 
         try {
 
-            EventDTO event = eventService.getEventById(id);
+            EventDTO event = eventService.getEventData(id);
 
             return ResponseEntity.ok(event);
 
@@ -493,7 +505,7 @@ public class EventController {
 
         try {
 
-            EventDTO event = eventService.getEventById(id);
+            EventDTO event = eventService.getEventData(id);
 
             if (event.getOrganizerId() == null) {
                 return ResponseEntity.ok(List.of());
