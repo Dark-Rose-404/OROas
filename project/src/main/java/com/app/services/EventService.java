@@ -38,7 +38,7 @@ public class EventService {
     // ----------------------------------------------------------------
     // 2. GET SINGLE EVENT BY ID (for EventInfoPage / RegisterToEventPage)
     // ----------------------------------------------------------------
-    public EventDTO getEventById(Long id) {
+    public EventDTO getEventData(Long id) {
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
         return toDTO(event);
