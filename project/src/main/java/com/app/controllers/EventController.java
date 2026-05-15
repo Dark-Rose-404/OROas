@@ -20,6 +20,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,8 +80,13 @@ public class EventController {
 
         draft.setName(formEvent.getName());
         draft.setDescription(formEvent.getDescription());
-        draft.setStartDate(formEvent.getStartDate());
-        draft.setEndDate(formEvent.getEndDate());
+
+        if (formEvent.getStartDate() != null) {
+            draft.setStartDate(formEvent.getStartDate());
+        }
+        if (formEvent.getEndDate() != null) {
+            draft.setEndDate(formEvent.getEndDate());
+        }
     }
 
     // ============================================================
@@ -377,6 +383,12 @@ public class EventController {
     public ResponseEntity<?> storeSessionSchedule(@RequestBody ScheduleRequest request, HttpSession session) {
         session.setAttribute("tempEventStartDate", request.getStartDate());
         session.setAttribute("tempEventEndDate", request.getEndDate());
+
+        Event event = getDraftEvent(session);
+        event.setStartDate(request.getStartDate());
+        event.setEndDate(request.getEndDate());
+        session.setAttribute("eventDraft", event);
+
         return ResponseEntity.ok().build();
     }
 
@@ -385,9 +397,18 @@ public class EventController {
     // ============================================================
 
     @PostMapping("/events/create/final")
-    public String createEvent(HttpSession session) {
+    public String createEvent(@ModelAttribute Event formEvent, HttpSession session) {
 
-        Event event = (Event) session.getAttribute("eventDraft");
+        Event event = getDraftEvent(session);
+
+        updateDraftEvent(event, formEvent);
+
+        if (event.getStartDate() == null) {
+            event.setStartDate((LocalDate) session.getAttribute("tempEventStartDate"));
+        }
+        if (event.getEndDate() == null) {
+            event.setEndDate((LocalDate) session.getAttribute("tempEventEndDate"));
+        }
 
         Long userId = (Long) session.getAttribute("userId");
 
