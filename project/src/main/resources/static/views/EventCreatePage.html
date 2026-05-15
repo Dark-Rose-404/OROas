@@ -126,6 +126,14 @@
                                 Find the best event dates automatically.
                             </p>
 
+                            <!-- NEW: Date display -->
+                            <div th:if="${event.startDate != null and event.endDate != null}"
+                                 style="margin-top: 0.5rem; padding: 0.4rem 0.8rem; background: rgba(255,255,255,0.1); border-radius: 6px; font-size: 0.85rem; color: #fff;">
+                                <span th:text="${#temporals.format(event.startDate, 'MMM dd, yyyy')}"></span>
+                                —
+                                <span th:text="${#temporals.format(event.endDate, 'MMM dd, yyyy')}"></span>
+                            </div>
+
                         </div>
 
                     </button>
