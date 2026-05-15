@@ -1,42 +1,41 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <body>
-    <nav th:fragment="header(activePage)" class="topbar">
-        <a class="topbar-brand" href="/MainPage">⬡ OrientApp</a>
-        <div class="topbar-nav">
-            <!-- All users -->
-            <a href="/MainPage" th:classappend="${activePage == 'events'} ? 'active' : ''">Events</a>
+   <nav th:fragment="header(activePage)" class="topbar">
+      <a class="topbar-brand" href="/MainPage">⬡ OrientApp</a>
+      <div class="topbar-nav">
+         <!-- All users -->
+         <a href="/MainPage" th:classappend="${activePage == 'events'} ? 'active' : ''">Events</a>
 
-            <!-- Supervisor only -->
-            <a th:if="${session.userRole == 'supervisor'}" 
-               href="/SupervisedEventsPage" 
-               th:classappend="${activePage == 'supervising'} ? 'active' : ''">Supervising</a>
+         <!-- Supervisor only -->
+         <a th:if="${session.userRole == 'supervisor'}" href="/SupervisedEventsPage"
+            th:classappend="${activePage == 'supervising'} ? 'active' : ''">Supervising</a>
 
-            <!-- Participant only -->
-            <a th:if="${session.userRole == 'participant'}" 
-               href="/RegisteredEventsPage" 
-               th:classappend="${activePage == 'my_events'} ? 'active' : ''">My Events</a>
+         <!-- Participant only -->
+         <a th:if="${session.userRole == 'participant'}" href="/RegisteredEventsPage"
+            th:classappend="${activePage == 'my_events'} ? 'active' : ''">My Events</a>
 
-            <!-- Organizer only -->
-            <a th:if="${session.userRole == 'organizer'}" 
-               href="/events/create/new" 
-               th:classappend="${activePage == 'create_event'} ? 'active' : ''">Create Event</a>
-            
-            <a th:if="${session.userRole == 'organizer'}" 
-               href="/CreatedEventsPage" 
-               th:classappend="${activePage == 'manage_events'} ? 'active' : ''">Manage Events</a>
-            
-            <a th:if="${session.userRole == 'organizer'}" 
-               href="/tasks" 
-               th:classappend="${activePage == 'tasks'} ? 'active' : ''">My Tasks</a>
+         <!-- Organizer only -->
+         <a th:if="${session.userRole == 'organizer'}" href="/events/create/new"
+            th:classappend="${activePage == 'create_event'} ? 'active' : ''">Create Event</a>
 
-            <!-- All users -->
-            <a href="/GroupPage" th:classappend="${activePage == 'groups'} ? 'active' : ''">Groups</a>
-            
-            <a href="/ProfilePage" th:classappend="${activePage == 'profile'} ? 'active' : ''">Profile</a>
-            
-            <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
-        </div>
-    </nav>
+         <a th:if="${session.userRole == 'organizer'}" href="/CreatedEventsPage"
+            th:classappend="${activePage == 'manage_events'} ? 'active' : ''">Manage Events</a>
+
+         <a th:if="${session.userRole == 'organizer'}" href="/tasks"
+            th:classappend="${activePage == 'tasks'} ? 'active' : ''">My Tasks</a>
+
+         <!-- Participant only -->
+         <a th:if="${session.userRole == 'participant'}" href="/GroupPage"
+            th:classappend="${activePage == 'groups'} ? 'active' : ''">Groups</a>
+
+         <!-- All users -->
+         <a href="/ProfilePage" th:classappend="${activePage == 'profile'} ? 'active' : ''">Profile</a>
+
+         <a href="/logout" style="color: var(--red); margin-left: 1rem;">Logout</a>
+      </div>
+   </nav>
 </body>
+
 </html>

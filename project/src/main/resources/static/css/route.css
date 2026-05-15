@@ -1,0 +1,550 @@
+/* =========================================
+   Route Select Page (Scoped / No Conflicts)
+   ========================================= */
+
+.route-select {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+/* ===== Container ===== */
+
+.route-select-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+}
+
+/* ===== Header text ===== */
+
+.route-select-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+}
+
+.route-select-helper {
+    color: var(--muted);
+    margin-bottom: 2rem;
+}
+
+/* ===== Address inputs ===== */
+
+.route-select-address-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.route-select-address-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.route-select-address-group label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.route-select-address-group input {
+    width: 100%;
+    padding: 0.9rem 1rem;
+
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+
+    background: var(--surface);
+    color: var(--text);
+
+    font-size: 0.95rem;
+}
+
+/* ===== Task list ===== */
+
+.route-select-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+/* Task card */
+.route-select-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+
+    padding: 1rem 1.2rem;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    background: var(--surface-2);
+
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.route-select-item:hover {
+    border-color: var(--green);
+    background: rgba(34, 197, 94, 0.06);
+}
+
+/* Top row */
+.route-select-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.route-select-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.route-select-left input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--green);
+}
+
+/* Title */
+.route-select-task-title {
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* Badges */
+.route-select-badges {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.route-select-badge {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+
+    background: rgba(34, 197, 94, 0.12);
+    color: var(--green);
+
+    font-weight: 700;
+}
+
+/* Description */
+.route-select-desc {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+/* Address box */
+.route-select-address {
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-md);
+
+    border: 1px solid var(--border);
+    background: var(--surface);
+
+    font-size: 0.95rem;
+    font-weight: 600;
+
+    color: var(--text);
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.route-select-address span {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+/* Meta grid */
+.route-select-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.5rem;
+}
+
+.route-select-meta-box {
+    font-size: 0.85rem;
+    padding: 0.5rem;
+
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+
+    background: var(--surface);
+}
+
+.route-select-meta-box span {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--muted);
+}
+
+/* ===== Actions ===== */
+
+.route-select-actions {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+
+    display: flex;
+    justify-content: flex-end;
+}
+
+.route-select-btn {
+    min-width: 220px;
+}
+
+/* ===== Responsive ===== */
+
+@media (max-width: 640px) {
+
+    .route-select-container {
+        padding: 1.25rem;
+    }
+
+    .route-select-address-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .route-select-actions {
+        justify-content: stretch;
+    }
+
+    .route-select-btn {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   Route Create Page (Scoped)
+   Namespace: .route-create
+   ========================================= */
+
+.route-create {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+/* ===== MAP ===== */
+
+.route-create-map {
+    width: 100%;
+    height: 500px;
+
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+
+    margin-bottom: 2rem;
+}
+
+/* ===== MAIN CONTAINER ===== */
+
+.route-create-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+}
+
+/* ===== HEADER ===== */
+
+.route-create-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+
+    color: var(--text);
+
+    margin-bottom: 0.5rem;
+}
+
+.route-create-subtitle {
+    color: var(--muted);
+}
+
+/* ===== TASK LIST ===== */
+
+.route-create-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+/* Task item */
+.route-create-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+
+    padding: 1rem 1.2rem;
+
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    cursor: grab;
+
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.route-create-item:hover {
+    border-color: var(--green);
+    background: rgba(34, 197, 94, 0.06);
+}
+
+.route-create-item.dragging {
+    opacity: 0.5;
+}
+
+/* ===== TOP ROW ===== */
+
+.route-create-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Task title */
+.route-create-task-title {
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* Sequence badge */
+.route-create-seq {
+    font-size: 0.8rem;
+    font-weight: 700;
+
+    color: var(--green);
+    background: rgba(34, 197, 94, 0.12);
+
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+}
+
+/* ===== DESCRIPTION ===== */
+
+.route-create-desc {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+/* ===== ADDRESS ===== */
+
+.route-create-address {
+    font-size: 0.9rem;
+    font-weight: 600;
+
+    color: var(--text);
+
+    padding: 0.5rem 0.75rem;
+
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.route-create-address span {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+/* ===== ACTIONS ===== */
+
+.route-create-actions {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+
+    border-top: 1px solid var(--border);
+
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.route-create-btn {
+    min-width: 200px;
+}
+
+/* ===== RESPONSIVE ===== */
+
+@media (max-width: 768px) {
+
+    .route-create-actions {
+        justify-content: stretch;
+    }
+
+    .route-create-btn {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   Route View (NO CONFLICTS - SCOPED)
+   ========================================= */
+
+.route-view {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+/* ===== MAP ===== */
+
+.route-view-map {
+    height: 500px;
+    width: 100%;
+
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+
+    margin-bottom: 2rem;
+}
+
+/* ===== MAIN CONTAINER ===== */
+
+.route-view-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    padding: 2rem;
+}
+
+/* ===== TASK LIST ===== */
+
+.route-view-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+/* ===== TASK CARD ===== */
+
+.route-view-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+
+    padding: 1rem 1.2rem;
+
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.route-view-card:hover {
+    border-color: var(--green);
+    background: rgba(34, 197, 94, 0.05);
+}
+
+/* ===== TOP ROW ===== */
+
+.route-view-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* ===== TITLE ===== */
+
+.route-view-title {
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* ===== SEQUENCE BADGE ===== */
+
+.route-view-seq {
+    font-size: 0.8rem;
+    font-weight: 700;
+
+    color: var(--green);
+    background: rgba(34, 197, 94, 0.12);
+
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+}
+
+/* ===== DESCRIPTION ===== */
+
+.route-view-desc {
+    font-size: 0.92rem;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+/* ===== ADDRESS BLOCK ===== */
+
+.route-view-address {
+    font-size: 0.9rem;
+    font-weight: 600;
+
+    color: var(--text);
+
+    padding: 0.5rem 0.75rem;
+
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+
+    background: var(--surface);
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.route-view-address span {
+    font-size: 0.7rem;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+/* ===== ACTIONS ===== */
+
+.route-view-actions {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+
+    border-top: 1px solid var(--border);
+
+    display: flex;
+    justify-content: flex-end;
+}
+
+.route-view-btn {
+    min-width: 220px;
+}
+
+/* ===== RESPONSIVE ===== */
+
+@media (max-width: 768px) {
+
+    .route-view-btn {
+        width: 100%;
+    }
+
+    .route-view-actions {
+        justify-content: stretch;
+    }
+}
