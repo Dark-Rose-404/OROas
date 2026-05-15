@@ -34,5 +34,5 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
                   WHERE gm.group.event.id = :eventId
               )
             """)
-    List<Participant> findWithoutGroupByEventId(@Param("eventId") Long eventId);
+    List<Participant> getParticipantsWithoutGroup(@Param("eventId") Long eventId);
 }

@@ -27,11 +27,11 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
             @Param("participantId") Long participantId,
             @Param("eventId") Long eventId);
 
-    // All registrations for a participant
-    List<Registration> findByParticipantId(Long participantId);
+    @Query("SELECT r FROM Registration r WHERE r.participant.id = :participantId")
+    List<Registration> getParticipantOldEvents(@Param("participantId") Long participantId);
 
-    // All registrations for a group
-    List<Registration> findByGroupId(Long groupId);
+    @Query("SELECT r FROM Registration r WHERE r.group.id = :groupId")
+    List<Registration> findByGroupId(@Param("groupId") Long groupId);
 
     /**
      * Finds the average completion time across all past events for a participant.

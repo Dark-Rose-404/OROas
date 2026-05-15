@@ -88,7 +88,7 @@ public class EventService {
         }
 
         if (event.getStartDate() != null) {
-            List<Registration> existing = registrationRepository.findByParticipantId(participantId);
+            List<Registration> existing = registrationRepository.getParticipantOldEvents(participantId);
             for (Registration reg : existing) {
                 if (reg.getEvent() != null
                         && event.getStartDate().equals(reg.getEvent().getStartDate())) {
@@ -127,7 +127,7 @@ public class EventService {
     // 7. FILTER OUT REGISTERED EVENTS
     // ----------------------------------------------------------------
     public List<EventDTO> filterOutRegisteredEvents(List<EventDTO> events, Long participantId) {
-        List<Registration> registrations = registrationRepository.findByParticipantId(participantId);
+        List<Registration> registrations = registrationRepository.getParticipantOldEvents(participantId);
         Set<Long> registeredEventIds = registrations.stream()
                 .filter(r -> r.getEvent() != null)
                 .map(r -> r.getEvent().getId())
@@ -142,7 +142,7 @@ public class EventService {
     // 8. GET REGISTERED EVENTS
     // ----------------------------------------------------------------
     public List<EventDTO> getRegisteredEvents(Long participantId) {
-        return registrationRepository.findByParticipantId(participantId).stream()
+        return registrationRepository.getParticipantOldEvents(participantId).stream()
                 .filter(r -> r.getEvent() != null)
                 .map(r -> toDTO(r.getEvent()))
                 .collect(Collectors.toList());

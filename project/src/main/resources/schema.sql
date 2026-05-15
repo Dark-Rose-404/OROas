@@ -325,9 +325,9 @@ VALUES ('Barbora', 'Radvilaitė', 'barbra@yay.com', '$2a$10$I/bxuVRvolftftTgoSS4
 INSERT INTO eventdb.organizers (id, rating)
 VALUES (10, 5);
 
-INSERT INTO eventdb.events (name, description, start_date, end_date, start_address, end_address, status, thumbnail,
+INSERT INTO eventdb.events (id, name, description, start_date, end_date, start_address, end_address, status, thumbnail,
                             organizer_id)
-VALUES ('Grupinis TWO', 'porose', '2026-05-24', '2026-05-24', null, null, 'not_started', null, 10);
+VALUES (6,'Grupinis TWO', 'porose', '2026-05-24', '2026-05-24', null, null, 'not_started', null, 10);
 
 
 

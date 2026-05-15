@@ -200,7 +200,6 @@ public class GroupController {
         }
 
         try {
-            // This method in your service should implement the logic in image_9fda7c.png
             groupService.generateGroupsByExperience(eventId, groupSize);
             return ResponseEntity.ok(Map.of("message", "Groups successfully generated"));
         } catch (Exception e) {

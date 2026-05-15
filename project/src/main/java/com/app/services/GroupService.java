@@ -192,7 +192,7 @@ public class GroupService {
     // GET PARTICIPANTS FOR AN EVENT (for group creation page)
     // ----------------------------------------------------------------
     public List<GroupMemberDTO> getEventParticipants(Long eventId) {
-        return participantRepository.findWithoutGroupByEventId(eventId)
+        return participantRepository.getParticipantsWithoutGroup(eventId)
                 .stream()
                 .map(p -> {
                     GroupMemberDTO dto = new GroupMemberDTO();
@@ -239,25 +239,62 @@ public class GroupService {
 
     @Transactional
     public void generateGroupsByExperience(Long eventId, int groupSize) {
-        // 1. Get event and participants without groups (Step 3-4 in Sequence Diagram)
+
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
-
-        List<Participant> participants = participantRepository.findWithoutGroupByEventId(eventId);
+        // (Step 3-4 in Sequence Diagram)
+        List<Participant> participants = participantRepository.getParticipantsWithoutGroup(eventId);
         if (participants.isEmpty()) return;
 
-        // 2. Calculate experience score for each participant (Activity loop)
-        // Formula: (Rating * k1) + (Avg_Completion_Time * k2)
-        List<ParticipantExperience> pExpList = participants.stream()
-                .map(p -> calculateExperience(p))
-                .sorted((a, b) -> Double.compare(b.score, a.score)) // Sort descending (Step 23)
-                .collect(Collectors.toList());
+        // STEPS 5-22: loop (participants.count)
+        List<ParticipantExperience> pExpList = new ArrayList<>();
+        for (Participant p : participants) {
+            ParticipantExperience exp = calculateDetailedExperience(p);
+            pExpList.add(exp);
+        }
 
-        // 3. Calculate number of groups (Step 24)
-        int numGroups = (int) Math.ceil((double) participants.size() / groupSize);
+        // Step 23
+        sortParticipantsByExperienceDes(pExpList);
+
+        // Step 24
+        int numGroups = calculateNumberOfGroups(groupSize, participants);
+
+        // Step 25-26
         List<Group> newGroups = new ArrayList<>();
+        createAllNewGroups(eventId, numGroups, event, newGroups);
 
-        // 4. Create the group entities (Step 25)
+
+        int participantIndex = 0;
+        int totalParticipants = pExpList.size();
+        int maxMembersPerGroup = groupSize;
+
+        for (int m = 0; m < maxMembersPerGroup; m++) {
+            for (int g = 0; g < newGroups.size(); g++) {
+                if (participantIndex < totalParticipants) {
+                    // Step 27: takeNextParticipant()
+                    ParticipantExperience nextExp = takeNextParticipant(pExpList, participantIndex);
+                    Participant p = nextExp.participant;
+                    Group targetGroup = newGroups.get(g);
+                    // Step 28: assignAsGroupMember()
+                    GroupMember gm = new GroupMember();
+                    gm.setGroup(targetGroup);
+                    gm.setParticipant(p);
+                    gm.setRole(GroupMember.MemberRole.participant);
+                    groupMemberRepository.save(gm);
+
+                    updateParticipantRegistrationGroup(p.getId(), eventId, targetGroup);
+
+                    participantIndex++;
+                }
+            }
+        }
+    }
+
+    private static ParticipantExperience takeNextParticipant(List<ParticipantExperience> pExpList, int participantIndex) {
+        return pExpList.get(participantIndex);
+    }
+
+    private void createAllNewGroups(Long eventId, int numGroups, Event event, List<Group> newGroups) {
         int startNumber = groupRepository.findMaxGroupNumberByEventId(eventId) + 1;
         for (int i = 0; i < numGroups; i++) {
             Group g = new Group();
@@ -265,22 +302,113 @@ public class GroupService {
             g.setGroupNumber(startNumber + i);
             newGroups.add(groupRepository.save(g));
         }
+    }
 
-        // 5. Assign participants to groups in a circle (Activity: "Grupės eina ratu")
-        for (int i = 0; i < pExpList.size(); i++) {
-            Group targetGroup = newGroups.get(i % numGroups);
-            Participant p = pExpList.get(i).participant;
+    private static int calculateNumberOfGroups(int groupSize, List<Participant> participants) {
+        return (int) Math.ceil((double) participants.size() / groupSize);
+    }
 
-            GroupMember gm = new GroupMember();
-            gm.setGroup(targetGroup);
-            gm.setParticipant(p);
+    private static void sortParticipantsByExperienceDes(List<ParticipantExperience> pExpList) {
+        pExpList.sort((a, b) -> Double.compare(b.score, a.score));
+    }
 
-            // First person in each group (step 28)
-            gm.setRole(GroupMember.MemberRole.participant);
-            groupMemberRepository.save(gm);
+    private ParticipantExperience calculateDetailedExperience(Participant p) {
+        // Step 5-6: Get past registrations (participated events list)
+        List<Registration> pastRegistrations = registrationRepository.getParticipantOldEvents(p.getId());
 
-            updateParticipantRegistrationGroup(p.getId(), eventId, targetGroup);
+        // Step 7: (alt block)
+        if (isEmpty(pastRegistrations)) {
+            // Step 22: setParticipantExperienceToZero()
+            return new ParticipantExperience(p, 0.0);
         }
+
+        double totalEventTimeAverage = 0.0;
+        int eventsWithCompletions = 0;
+
+        // Step 7 loop (event.Count): Loop through past events
+        for (Registration reg : pastRegistrations) {
+            if (reg.getGroup() == null) continue;
+
+            // Steps 8-9, 10-11
+            List<TaskCompletion> eventTaskList = reg.getGroup().getTaskCompletions();
+            if (eventTaskList == null || eventTaskList.isEmpty()) continue;
+
+            double currentEventTotalTime = 0.0;
+            int completedTasksInEvent = 0;
+
+            for (TaskCompletion tc : eventTaskList) {
+                // Step 12
+                if (isTaskCompleted(tc)) {
+
+                    // Step 13-14
+                    long duration = getTime(tc);
+
+                    // Step 15: addTimeToTotal()
+                    currentEventTotalTime = addTimeToTotal(currentEventTotalTime, duration);
+                    completedTasksInEvent++;
+                }
+            }
+
+            // Step 16-17: countTotalEventTimeAverage() / addAverageTimeToTotal()
+            if (completedTasksInEvent > 0) {
+                totalEventTimeAverage = addAverageTimeToTotal(totalEventTimeAverage, currentEventTotalTime, completedTasksInEvent);
+                eventsWithCompletions++;
+            }
+        }
+
+        // Step 18
+        double finalAvgTime = countAverageTime(eventsWithCompletions, totalEventTimeAverage);
+
+        // Step 19-20: getParticipantRating()
+        double rating = getParticipantRating(p);
+
+        // Step 21: calculateParticipantExperience()
+        // Formula using your weights: (Rating * 0.6) + (AverageSpeedFactor * 0.4)
+        // Note: Since lower time is better, you might want to invert time or use a specific speed factor
+        double experienceScore = calculateParticipantExperience(rating, finalAvgTime);
+
+        return new ParticipantExperience(p, experienceScore);
+    }
+
+    private static double calculateParticipantExperience(double rating, double finalAvgTime) {
+        return (rating * 0.6) + (finalAvgTime * 0.4);
+    }
+
+    private static double getParticipantRating(Participant p) {
+        return (p.getRating() != null) ? p.getRating() : 0.0;
+    }
+
+    private static double countAverageTime(int eventsWithCompletions, double totalEventTimeAverage) {
+        return (eventsWithCompletions > 0) ? (totalEventTimeAverage / eventsWithCompletions) : 0.0;
+    }
+
+    private static double addAverageTimeToTotal(double totalEventTimeAverage, double currentEventTotalTime, int completedTasksInEvent) {
+        totalEventTimeAverage += countTotalEventTimeAverage(currentEventTotalTime, completedTasksInEvent);
+        return totalEventTimeAverage;
+    }
+
+    private static double countTotalEventTimeAverage(double currentEventTotalTime, int completedTasksInEvent) {
+        return currentEventTotalTime / completedTasksInEvent;
+    }
+
+    private static double addTimeToTotal(double currentEventTotalTime, long duration) {
+        currentEventTotalTime += duration;
+        return currentEventTotalTime;
+    }
+
+    private static long getTime(TaskCompletion tc) {
+        return java.time.Duration.between(
+                tc.getArrivalDate().atStartOfDay(),
+                tc.getDepartureDate().atStartOfDay()
+        ).toMinutes();
+    }
+
+    private static boolean isTaskCompleted(TaskCompletion tc) {
+        return tc.isCompleted() && tc.getArrivalDate() != null && tc.getDepartureDate() != null;
+    }
+
+    private static boolean isEmpty(List<Registration> pastRegistrations) {
+        return pastRegistrations.isEmpty();
     }
 
     private void updateParticipantRegistrationGroup(Long participantId, Long eventId, Group group) {
@@ -289,20 +417,6 @@ public class GroupService {
                     reg.setGroup(group);
                     registrationRepository.save(reg);
                 });
-    }
-
-    private ParticipantExperience calculateExperience(Participant p) {
-        // Matches Activity Diagram logic for experience calculation
-        double k1 = 0.6; // Rating weight
-        double k2 = 0.4; // Time weight
-
-        // Step 5-18: Get past event data and task completion times
-        // This is a simplified version; in a full DB you'd query TaskCompletion records
-        double avgTimeScore = registrationRepository.findAverageCompletionTimeByParticipant(p.getId()).orElse(0.0);
-        double rating = p.getRating() != null ? p.getRating() : 0.0;
-
-        double totalScore = (rating * k1) + (avgTimeScore * k2);
-        return new ParticipantExperience(p, totalScore);
     }
 
     // Inner helper class
