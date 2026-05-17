@@ -17,7 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.ResponseEntity;
 import jakarta.servlet.http.HttpSession;
-import com.app.services.EventService;
+import com.app.controllers.EventController;
 import java.util.Map;
 
 @Controller
@@ -27,7 +27,7 @@ public class UserController {
     private UserRepository userRepository;
 
     @Autowired
-    private EventService eventService;
+    private EventController eventController;
 
     @Autowired
     private ApplicationRepository applicationRepository;
@@ -319,13 +319,13 @@ public class UserController {
     // :UserController → :Participant: checkUserOccupancy()
     // Checks whether the participant is free on the event's start date.
     private boolean checkUserOccupancy(Long participantId, Long eventId) {
-        return eventService.isParticipantFree(participantId, eventId);
+        return eventController.isParticipantFree(participantId, eventId);
     }
 
     // :UserController → :Participant: participatesInEvent()
     // Saves the registration — the participant now participates in the event.
     private void participatesInEvent(Long participantId, Long eventId) {
-        eventService.registerToEvent(participantId, eventId);
+        eventController.registerToEvent(participantId, eventId);
     }
 
     // ============================================================
@@ -390,6 +390,6 @@ public class UserController {
 
     // :UserController → :Registration: removeRegistration()
     private void removeRegistration(Long participantId, Long eventId) {
-        eventService.cancelRegistration(participantId, eventId);
+        eventController.cancelRegistration(participantId, eventId);
     }
 }

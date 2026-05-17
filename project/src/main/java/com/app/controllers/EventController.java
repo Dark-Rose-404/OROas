@@ -6,12 +6,16 @@ import com.app.dto.ScheduleRequest;
 import com.app.dto.ScheduleResponse;
 import com.app.models.Event;
 import com.app.models.Organizer;
+import com.app.models.Participant;
 import com.app.models.Registration;
+import com.app.models.Review;
 import com.app.models.Task;
 import com.app.repositories.EventRepository;
+import com.app.repositories.OrganizerRepository;
+import com.app.repositories.ParticipantRepository;
 import com.app.repositories.RegistrationRepository;
+import com.app.repositories.ReviewRepository;
 import com.app.repositories.TaskRepository;
-import com.app.services.EventService;
 import com.app.services.GoogleAPIBoundary;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +29,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Stack;
 import java.util.stream.Collectors;
 
@@ -32,7 +37,13 @@ import java.util.stream.Collectors;
 public class EventController {
 
     @Autowired
-    private EventService eventService;
+    private ReviewRepository reviewRepository;
+
+    @Autowired
+    private OrganizerRepository organizerRepository;
+
+    @Autowired
+    private com.app.repositories.ParticipantRepository participantRepository;
 
     @Autowired
     private TaskRepository taskRepository;
@@ -98,7 +109,7 @@ public class EventController {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
         try {
-            EventDTO event = eventService.getEventData(eventId);
+            EventDTO event = fetchEventData(eventId);
             model.addAttribute("event", event);
         } catch (RuntimeException e) {
             model.addAttribute("event", null);
@@ -113,7 +124,7 @@ public class EventController {
         if (!isAuthenticated(session)) return "redirect:/LoginPage";
 
         try {
-            EventDTO event = eventService.getEventData(eventId);
+            EventDTO event = fetchEventData(eventId);
             model.addAttribute("event", event);
         } catch (RuntimeException e) {
             model.addAttribute("event", null);
@@ -141,7 +152,7 @@ public class EventController {
 
         if (userId != null && "participant".equalsIgnoreCase(userRole)) {
             try {
-                registeredEvents = eventService.getRegisteredEvents(userId);
+                registeredEvents = fetchRegisteredEvents(userId);
             } catch (RuntimeException e) {
                 model.addAttribute("loadError", e.getMessage());
             }
@@ -569,14 +580,14 @@ public class EventController {
     @ResponseBody
     public ResponseEntity<List<EventDTO>> getAllEvents(HttpSession session) {
 
-        List<EventDTO> events = eventService.getAllEvents();
+        List<EventDTO> events = getAllEventDTOs();
 
         Long userId = (Long) session.getAttribute("userId");
 
         String userRole = (String) session.getAttribute("userRole");
 
         if (userId != null  && "participant".equalsIgnoreCase(userRole)) {
-            events = eventService.filterOutRegisteredEvents(events, userId);
+            events = filterOutRegisteredEvents(events, userId);
         }
 
         return ResponseEntity.ok(events);
@@ -588,7 +599,7 @@ public class EventController {
 
         try {
 
-            EventDTO event = eventService.getEventData(id);
+            EventDTO event = fetchEventData(id);
 
             return ResponseEntity.ok(event);
 
@@ -604,7 +615,7 @@ public class EventController {
     @ResponseBody
     public ResponseEntity<List<EventDTO>> getRecommendedEvents(HttpSession session) {
 
-        List<EventDTO> events = eventService.getRecommendedEvents();
+        List<EventDTO> events = getRecommendedEventDTOs();
 
         Long userId = (Long) session.getAttribute("userId");
 
@@ -613,7 +624,7 @@ public class EventController {
         if (userId != null
                 && "participant".equalsIgnoreCase(userRole)) {
 
-            events = eventService.filterOutRegisteredEvents(events, userId);
+            events = filterOutRegisteredEvents(events, userId);
         }
 
         return ResponseEntity.ok(events);
@@ -625,14 +636,14 @@ public class EventController {
 
         try {
 
-            EventDTO event = eventService.getEventData(id);
+            EventDTO event = fetchEventData(id);
 
             if (event.getOrganizerId() == null) {
                 return ResponseEntity.ok(List.of());
             }
 
             List<ReviewDTO> reviews =
-                    eventService.getOrganizerReviews(
+                    fetchOrganizerReviews(
                             event.getOrganizerId()
                     );
 
@@ -675,7 +686,7 @@ public class EventController {
         try {
 
             List<EventDTO> events =
-                    eventService.getRegisteredEvents(userId);
+                    fetchRegisteredEvents(userId);
 
             return ResponseEntity.ok(events);
 
@@ -1032,5 +1043,140 @@ public class EventController {
         model.addAttribute("event", event);
 
         return "RouteViewPage";
+    }
+
+    // ============================================================
+    // INLINED FROM EventService
+    // ============================================================
+
+    private List<EventDTO> getAllEventDTOs() {
+        return eventRepository.findAll()
+                .stream()
+                .map(this::toEventDTO)
+                .collect(Collectors.toList());
+    }
+
+    EventDTO fetchEventData(Long id) {
+        Event event = eventRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+        return toEventDTO(event);
+    }
+
+    private List<EventDTO> getRecommendedEventDTOs() {
+        return List.of();
+    }
+
+    private List<ReviewDTO> fetchOrganizerReviews(Long organizerId) {
+        return reviewRepository.findByRecipientOrganizerId(organizerId)
+                .stream()
+                .map(this::toReviewDTO)
+                .collect(Collectors.toList());
+    }
+
+    boolean isParticipantFree(Long participantId, Long eventId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+
+        if (!participantRepository.existsById(participantId)) {
+            throw new RuntimeException("Participant not found");
+        }
+
+        if (event.getStatus() != Event.EventStatus.not_started) {
+            return false;
+        }
+
+        if (registrationRepository.existsByParticipantIdAndEventId(participantId, eventId)) {
+            return false;
+        }
+
+        if (event.getStartDate() != null) {
+            List<Registration> existing = registrationRepository.getParticipantOldEvents(participantId);
+            for (Registration reg : existing) {
+                if (reg.getEvent() != null
+                        && event.getStartDate().equals(reg.getEvent().getStartDate())) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    void registerToEvent(Long participantId, Long eventId) {
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found"));
+
+        com.app.models.Participant participant = participantRepository.findById(participantId)
+                .orElseThrow(() -> new RuntimeException("Participant not found"));
+
+        Registration registration = new Registration();
+        registration.setEvent(event);
+        registration.setParticipant(participant);
+
+        registrationRepository.save(registration);
+    }
+
+    private List<EventDTO> filterOutRegisteredEvents(List<EventDTO> events, Long participantId) {
+        List<Registration> registrations = registrationRepository.getParticipantOldEvents(participantId);
+        Set<Long> registeredEventIds = registrations.stream()
+                .filter(r -> r.getEvent() != null)
+                .map(r -> r.getEvent().getId())
+                .collect(Collectors.toSet());
+
+        return events.stream()
+                .filter(e -> !registeredEventIds.contains(e.getId()))
+                .collect(Collectors.toList());
+    }
+
+    List<EventDTO> fetchRegisteredEvents(Long participantId) {
+        return registrationRepository.getParticipantOldEvents(participantId).stream()
+                .filter(r -> r.getEvent() != null)
+                .map(r -> toEventDTO(r.getEvent()))
+                .collect(Collectors.toList());
+    }
+
+    void cancelRegistration(Long participantId, Long eventId) {
+        Registration reg = registrationRepository.findByParticipantIdAndEventId(participantId, eventId)
+                .orElseThrow(() -> new RuntimeException("Registration not found"));
+
+        registrationRepository.delete(reg);
+    }
+
+    private EventDTO toEventDTO(Event e) {
+        EventDTO dto = new EventDTO();
+        dto.setId(e.getId());
+        dto.setName(e.getName());
+        dto.setDescription(e.getDescription());
+        dto.setStartDate(e.getStartDate());
+        dto.setEndDate(e.getEndDate());
+        dto.setStartAddress(e.getStartAddress());
+        dto.setEndAddress(e.getEndAddress());
+        dto.setStatus(e.getStatus() != null ? e.getStatus().name() : null);
+        dto.setThumbnail(e.getThumbnail());
+
+        if (e.getOrganizer() != null) {
+            Organizer org = e.getOrganizer();
+            dto.setOrganizerId(org.getId());
+            dto.setOrganizerName(org.getFullName());
+            dto.setOrganizerRating(org.getRating());
+        }
+
+        return dto;
+    }
+
+    private ReviewDTO toReviewDTO(Review r) {
+        ReviewDTO dto = new ReviewDTO();
+        dto.setId(r.getId());
+        dto.setTitle(r.getTitle());
+        dto.setDetailedText(r.getDetailedText());
+        dto.setRating(r.getRating());
+        if (r.getAuthor() != null) {
+            dto.setAuthorId(r.getAuthor().getId());
+            dto.setAuthorFullName(r.getAuthor().getFullName());
+        }
+        if (r.getRecipientOrganizer() != null) {
+            dto.setRecipientOrganizerId(r.getRecipientOrganizer().getId());
+        }
+        return dto;
     }
 }
