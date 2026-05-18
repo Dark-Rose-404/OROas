@@ -68,8 +68,11 @@
 
     async function loadEvents() {
       try {
-        const res = await fetch(`${API}/events/future?participantId=${ME_ID}`);
+        // Points directly to the corrected UserController mapping
+        const res = await fetch('/api/users/future-events');
+        if (!res.ok) throw new Error("Failed to load events");
         const events = await res.json();
+
         const sel = document.getElementById('eventSelect');
         sel.innerHTML = '<option value="">— Select an event —</option>';
         events.forEach(e => {
@@ -78,7 +81,8 @@
           opt.textContent = `${e.name}  (${e.startDate ?? 'TBD'})`;
           sel.appendChild(opt);
         });
-      } catch {
+      } catch (err) {
+        console.error(err);
         toast('Could not load events.', 'error');
       }
     }
@@ -138,24 +142,23 @@
       if (!eventId) { toast('Please select an event.', 'error'); return; }
 
       const memberIds = [...document.querySelectorAll('#participantList input:checked')]
-        .map(cb => parseInt(cb.value));
+              .map(cb => parseInt(cb.value));
 
       const btn = document.getElementById('createBtn');
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> Creating…';
 
       try {
-        const res = await fetch(API, {
+        // FIXED: Changed endpoint URL from 'API' to '/api/groups/create'
+        const res = await fetch('/api/groups/create' + `?eventId=${parseInt(eventId)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            leaderId: ME_ID,
-            eventId: parseInt(eventId),
-            memberIds: memberIds // Ensure this is an array of Longs/Integers
-          })
+          body: JSON.stringify(memberIds)
         });
+
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        if (!res.ok) throw new Error(data.error || 'Failed to create group.');
+
         toast('Group created successfully!', 'success');
         setTimeout(() => window.location.href = '/GroupPage', 1200);
       } catch (e) {

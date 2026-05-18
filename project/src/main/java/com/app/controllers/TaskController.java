@@ -2,15 +2,21 @@ package com.app.controllers;
 
 import com.app.models.Category;
 import com.app.models.Task;
+import com.app.models.TaskCompletion;
 import com.app.repositories.OverseerRepository;
+import com.app.repositories.TaskCompletionRepository;
 import com.app.repositories.TaskRepository;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Controller
@@ -19,10 +25,84 @@ public class TaskController {
     @Autowired
     private TaskRepository taskRepository;
 
-    // OverseerRepository extends JpaRepository<Supervisor, Long> and
-    // exposes the same get(Long id) helper that SupervisorRepository had.
+    @Autowired
+    private OverseerRepository overseerRepository;
+
     @Autowired
     private OverseerRepository supervisorRepository;
+
+    @Autowired
+    private TaskCompletionRepository taskCompletionRepository;
+
+    private boolean isAuthenticated(HttpSession session) {
+        return session.getAttribute("userId") != null;
+    }
+
+    @Transactional
+    public boolean updateGroupTaskStatus(Long groupId, Long taskId, boolean completed) {
+        try {
+            // Must have a completion record initialized via an prior arrival step
+            TaskCompletion completion = taskCompletionRepository.findByGroupAndTask(groupId, taskId)
+                    .orElseThrow(() -> new RuntimeException("Group must mark arrival first"));
+
+            // Steps 14-15: saveGroupTaskStatus() -> task status saved
+            completion.setCompleted(completed);
+
+            // Steps 16-17: saveDepartureTime() -> time saved
+            completion.setDepartureDate(LocalDate.now());
+
+            taskCompletionRepository.save(completion);
+
+            // Step 18: returns 'saved' back to OverseerController
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @GetMapping("/api/overseers/groups/{groupId}/tasks/{taskId}/status")
+    public ResponseEntity<?> getTaskCompletionStatus(@PathVariable Long groupId,
+                                                     @PathVariable Long taskId,
+                                                     HttpSession session) {
+        if (!isAuthenticated(session)) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+
+        // Looks up if an arrival or completion entry exists in the DB yet
+        TaskCompletion status = taskCompletionRepository.findByGroupAndTask(groupId, taskId).orElse(null);
+
+        if (status == null) {
+            // Return an empty template state if no record exists yet (meaning group hasn't arrived)
+            return ResponseEntity.ok(Map.of(
+                    "arrived", false,
+                    "completed", false,
+                    "departed", false
+            ));
+        }
+
+        // Return the accurate database persistence indicators
+        return ResponseEntity.ok(Map.of(
+                "arrived",       status.getArrivalDate() != null,
+                "completed",     status.isCompleted(),
+                "departed",      status.getDepartureDate() != null,
+                "arrivalDate",   status.getArrivalDate() != null ? status.getArrivalDate().toString() : "",
+                "departureDate", status.getDepartureDate() != null ? status.getDepartureDate().toString() : ""
+        ));
+    }
+
+    // Matches Steps 10-13: getEventTasks() -> getTasksByEvent() -> tasks
+    @GetMapping("/api/overseers/{supervisorId}/events/{eventId}/tasks")
+    public ResponseEntity<?> getTasksByEvent(@PathVariable Long supervisorId,
+                                             @PathVariable Long eventId,
+                                             HttpSession session) {
+        if (!isAuthenticated(session)) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
+
+        // Direct entity level query matching "Task.getAll" pattern from repository
+        List<Task> tasks = overseerRepository.findTasksBySupervisorAndEvent(supervisorId, eventId);
+        return ResponseEntity.ok(tasks);
+    }
 
     // VIEW TASKS PAGE (for creator/organizer)
     @GetMapping("/tasks")

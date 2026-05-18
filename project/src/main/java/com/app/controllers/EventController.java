@@ -10,12 +10,7 @@ import com.app.models.Participant;
 import com.app.models.Registration;
 import com.app.models.Review;
 import com.app.models.Task;
-import com.app.repositories.EventRepository;
-import com.app.repositories.OrganizerRepository;
-import com.app.repositories.ParticipantRepository;
-import com.app.repositories.RegistrationRepository;
-import com.app.repositories.ReviewRepository;
-import com.app.repositories.TaskRepository;
+import com.app.repositories.*;
 import com.app.services.GoogleAPIBoundary;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import com.app.repositories.OverseerRepository;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -43,7 +39,7 @@ public class EventController {
     private OrganizerRepository organizerRepository;
 
     @Autowired
-    private com.app.repositories.ParticipantRepository participantRepository;
+    private ParticipantRepository participantRepository;
 
     @Autowired
     private TaskRepository taskRepository;
@@ -58,14 +54,17 @@ public class EventController {
     private RegistrationRepository registrationRepository;
 
     @Autowired
-    private com.app.repositories.GroupMemberRepository groupMemberRepository;
+    private GroupMemberRepository groupMemberRepository;
+
+    @Autowired
+    private OverseerRepository  overseerRepository;
 
     private record RoutePoint(
             Double x,
             Double y
     ) {}
     @Autowired
-    private com.app.repositories.ParticipantRepository Participant;
+    private ParticipantRepository Participant;
 
     // ============================================================
     // HELPERS
@@ -73,6 +72,12 @@ public class EventController {
 
     private boolean isAuthenticated(HttpSession session) {
         return session.getAttribute("userId") != null;
+    }
+
+    // Matches Steps 3-5: getEvents() -> getAll() -> returns event list
+    public List<EventDTO> getEvents(Long supervisorId) {
+        List<Event> events = overseerRepository.findSupervisedEvents(supervisorId);
+        return events.stream().map(this::toEventDTO).toList();
     }
 
     private Event getDraftEvent(HttpSession session) {

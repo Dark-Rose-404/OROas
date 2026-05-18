@@ -103,14 +103,34 @@
     });
 
     async function loadReviews() {
+      // 1. Show the loading spinner layout right before the network request starts
       show('loadingState');
+      hide('emptyState');
+
       try {
-        const res = await fetch(`${API}/members/${RECIPIENT_ID}/reviews`);
+        // 2. Fetch data directly from the service-less ReviewController endpoint
+        const res = await fetch(`/api/reviews/participant/${RECIPIENT_ID}`);
+
+        // Safety check: ensure the server successfully answered with a 200 OK status
+        if (!res.ok) {
+          throw new Error(`Server returned status code: ${res.status}`);
+        }
+
         const reviews = await res.json();
         hide('loadingState');
-        if (!reviews.length) { show('emptyState'); return; }
+
+        // 3. Robust verification for empty datasets
+        if (!reviews || reviews.length === 0) {
+          show('emptyState');
+          document.getElementById('reviewsList').innerHTML = ''; // Keep container clean
+          return;
+        }
+
+        // 4. Render out the populated review cards
         renderReviews(reviews);
-      } catch {
+      } catch (error) {
+        // 5. Clean up visibility states and log the exception if the fetch operation fails
+        console.error("Error loading reviews:", error);
         hide('loadingState');
         toast('Failed to load reviews.', 'error');
       }
@@ -119,20 +139,23 @@
     function renderReviews(reviews) {
       const container = document.getElementById('reviewsList');
       container.innerHTML = '';
+
       reviews.forEach((r, i) => {
         const card = document.createElement('div');
         card.className = 'review-card';
         card.style.animationDelay = `${i * 0.06}s`;
+
+        // FIXED: Changed r.authorName to r.authorFullName to match the backend DTO property
         card.innerHTML = `
-        <div class="review-header">
-          <span class="review-title">${r.title || 'Untitled Review'}</span>
-          <div class="star-rating">${starsHtml(r.rating)}</div>
-        </div>
-        ${r.detailedText
-            ? `<p class="review-body">${r.detailedText}</p>`
-            : ''}
-        <p class="review-author">by ${r.authorName || 'Anonymous'}</p>
-      `;
+      <div class="review-header">
+        <span class="review-title">${r.title || 'Untitled Review'}</span>
+        <div class="star-rating">${starsHtml(r.rating)}</div>
+      </div>
+      ${r.detailedText
+                ? `<p class="review-body">${r.detailedText}</p>`
+                : ''}
+      <p class="review-author">by ${r.authorFullName || 'Anonymous'}</p>
+    `;
         container.appendChild(card);
       });
     }
@@ -164,18 +187,25 @@
       btn.innerHTML = '<span class="spinner"></span> Saving…';
 
       try {
-        const res = await fetch(
-          `${API}/members/${RECIPIENT_ID}/reviews?authorId=${ME_ID}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title, detailedText: text, rating })
-          }
+        // FIXED: Changed route prefix from groups/members legacy paths to /api/reviews/save
+        const res = await fetch('/api/reviews/save', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    title: title,
+                    detailedText: text,
+                    rating: rating,
+                    recipientParticipantId: RECIPIENT_ID // Sent inside JSON body payload
+                  })
+                }
         );
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
 
-        toast('Review submitted!', 'success');
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.error || 'Failed to submit review.');
+        }
+
+        toast('Review submitted successfully!', 'success');
         closeWritePanel();
         hide('emptyState');
         loadReviews();

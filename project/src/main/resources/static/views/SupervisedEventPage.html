@@ -103,38 +103,51 @@
         const area = document.getElementById('groupActionsArea');
         area.innerHTML = '';
 
-        // For each task, show the specific arrival/completion buttons for THIS group
+        // For each task, check status dynamically (TaskController)
         for (const task of myTasks) {
             const res = await fetch(`/api/overseers/groups/${groupId}/tasks/${task.id}/status`);
-            const status = res.status === 200 ? await res.json() : { arrived: false, completed: false };
+            const status = res.status === 200 ? await res.json() : { arrived: false, completed: false, departed: false };
+
+            let actionHtml = '';
+            if (!status.arrived) {
+                actionHtml = `<button class="btn btn-primary btn-sm" onclick="markArrival(${groupId}, ${task.id}, ${groupNum})">Mark Arrival</button>`;
+            } else if (status.departed) {
+                actionHtml = status.completed
+                    ? `<span style="color:var(--green); font-weight:bold;">✓ Task Completed</span>`
+                    : `<span style="color:#e05555; font-weight:bold;">✗ Task Failed</span>`;
+            } else {
+                actionHtml = `
+                    <div class="action-btn-group">
+                        <button class="btn btn-success btn-sm" onclick="updateStatus(${groupId}, ${task.id}, true, ${groupNum})">Mark Completed</button>
+                        <button class="btn btn-danger btn-sm" onclick="updateStatus(${groupId}, ${task.id}, false, ${groupNum})">Mark Failed</button>
+                    </div>`;
+            }
 
             area.innerHTML += `
-                <div class="task-status-card" style="padding:10px; background:var(--surface-2); margin-top:10px; border-radius:8px;">
+                <div class="task-status-card">
                     <strong>Status for Task #${task.number}:</strong>
-                    <div style="margin-top:10px;">
-                        ${!status.arrived
-                ? `<button class="btn btn-primary btn-sm" onclick="markArrival(${groupId}, ${task.id})">Mark Arrival</button>`
-                : status.departed
-                    ? status.completed
-                        ? `<span style="color:var(--green)">✓ Task Completed</span>`
-                        : `<span style="color:var(--red, #e05555)">✗ Task Failed</span>`
-                    : `<button class="btn btn-primary btn-sm" onclick="updateStatus(${groupId}, ${task.id}, true)">Mark Completed</button>
-           <button class="btn btn-danger btn-sm" onclick="updateStatus(${groupId}, ${task.id}, false)">Mark Failed</button>`
-            }
+                    <div style="margin-top:0.5rem;">
+                        ${actionHtml}
                     </div>
                 </div>
             `;
         }
     }
 
-    async function markArrival(groupId, taskId) {
-        await fetch(`/api/overseers/groups/${groupId}/tasks/${taskId}/arrival`, { method: 'POST' });
-        location.reload();
+    async function markArrival(groupId, taskId, groupNum) {
+        const res = await fetch(`/api/overseers/groups/${groupId}/tasks/${taskId}/arrival`, { method: 'POST' });
+        if (res.ok) {
+            // Re-render group details directly instead of refreshing the whole page
+            await selectGroup(groupId, groupNum);
+        }
     }
 
-    async function updateStatus(groupId, taskId, completed) {
-        await fetch(`/api/overseers/groups/${groupId}/tasks/${taskId}/status?completed=${completed}`, { method: 'POST' });
-        location.reload();
+    async function updateStatus(groupId, taskId, completed, groupNum) {
+        const res = await fetch(`/api/overseers/groups/${groupId}/tasks/${taskId}/status?completed=${completed}`, { method: 'POST' });
+        if (res.ok) {
+            // Re-render group details directly instead of refreshing the whole page
+            await selectGroup(groupId, groupNum);
+        }
     }
 
     init();

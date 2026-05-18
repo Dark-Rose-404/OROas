@@ -18,7 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.ResponseEntity;
 import jakarta.servlet.http.HttpSession;
 import com.app.controllers.EventController;
+
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Controller
 public class UserController {
@@ -47,6 +50,11 @@ public class UserController {
     @Autowired
     private RegistrationRepository registrationRepository;
 
+    @Autowired
+    private GroupMemberRepository groupMemberRepository;
+
+    @Autowired
+    private EventRepository eventRepository;
     // ============================================================
     // NAVIGATION & MAIN
     // ============================================================
@@ -54,6 +62,65 @@ public class UserController {
     @GetMapping("/")
     public String requestLoginPage() {
         return "redirect:/LoginPage";
+    }
+
+
+
+    // -------------------------------------------------------------------------
+// DIAGRAM: Sukurti grupę (Create Group View Phase)
+// FIXED: Maps Event entities to clean EventDTOs to prevent Hibernate Proxy crash
+// -------------------------------------------------------------------------
+    @GetMapping("/api/users/future-events")
+    @ResponseBody
+    public ResponseEntity<?> getFutureEvents(HttpSession session) {
+        Long participantId = (Long) session.getAttribute("userId");
+        if (participantId == null) return ResponseEntity.status(401).body("Unauthorized");
+
+        List<Registration> userRegistrations = registrationRepository.findByParticipantId(participantId);
+
+        // Map the lazy Event entities directly into clean EventDTO objects
+        List<com.app.dto.EventDTO> filteredEventDTOs = userRegistrations.stream()
+                .map(Registration::getEvent)
+                .filter(event -> event != null && event.getStatus() == Event.EventStatus.not_started)
+                .filter(event -> !groupMemberRepository.existsByParticipantIdAndEventId(participantId, event.getId()))
+                .map(event -> {
+                    com.app.dto.EventDTO dto = new com.app.dto.EventDTO();
+                    dto.setId(event.getId());
+                    dto.setName(event.getName());
+                    dto.setDescription(event.getDescription());
+                    dto.setStartDate(event.getStartDate());
+                    dto.setEndDate(event.getEndDate());
+                    dto.setStartAddress(event.getStartAddress());
+                    dto.setEndAddress(event.getEndAddress());
+                    if (event.getStatus() != null) {
+                        dto.setStatus(event.getStatus().name());
+                    }
+                    dto.setThumbnail(event.getThumbnail());
+                    if (event.getOrganizer() != null) {
+                        dto.setOrganizerId(event.getOrganizer().getId());
+                    }
+                    return dto;
+                })
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(filteredEventDTOs);
+    }
+
+    // Steps 9-12: displayParticipants() -> get() -> available target user profiles
+    @GetMapping("/api/users/events/{eventId}/available-participants")
+    @ResponseBody
+    public ResponseEntity<?> getEventParticipants(@PathVariable Long eventId) {
+        var dtos = participantRepository.getParticipantsWithoutGroup(eventId)
+                .stream()
+                .map(p -> {
+                    com.app.dto.GroupMemberDTO dto = new com.app.dto.GroupMemberDTO();
+                    dto.setParticipantId(p.getId());
+                    dto.setFullName(p.getFullName());
+                    dto.setEmail(p.getEmail());
+                    dto.setRating(p.getRating());
+                    return dto;
+                }).collect(Collectors.toList());
+        return ResponseEntity.ok(dtos);
     }
 
     @GetMapping("/MainPage")

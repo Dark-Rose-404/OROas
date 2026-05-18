@@ -34,63 +34,74 @@
 
   <div class="toast-container" id="toastContainer"></div>
 
-  <script>
-    const API = '/api/groups';
-    const ME_ID = /*[[${userId}]]*/ 1;
+  <script th:inline="javascript">
+    const ME_ID = /*[[${session.userId}]]*/ 1; // Pulled safely from Spring session context
     const params = new URLSearchParams(window.location.search);
     const GROUP_ID = parseInt(params.get('groupId'));
 
     document.addEventListener('DOMContentLoaded', loadMembers);
 
     async function loadMembers() {
-      if (!GROUP_ID) { toast('No group specified.', 'error'); return; }
+      if (!GROUP_ID) {
+        toast('No group specified.', 'error');
+        return;
+      }
+
       try {
-        const res = await fetch(`${API}/${GROUP_ID}/members`);
+        // 1. Fetch group members directly from GroupController
+        const res = await fetch(`/api/groups/${GROUP_ID}/members`);
+        if (!res.ok) throw new Error("Failed to fetch members");
         const members = await res.json();
 
-        // Also fetch subtitle
-        const gRes = await fetch(`${API}?participantId=${ME_ID}`);
+        // 2. Fetch the user groups to populate the header context layout
+        const gRes = await fetch(`/api/groups/user-groups`);
+        if (!gRes.ok) throw new Error("Failed to fetch user groups");
         const groups = await gRes.json();
+
         const group = groups.find(g => g.id === GROUP_ID);
         if (group) {
           document.getElementById('groupSubtitle').textContent =
-            `Group #${group.groupNumber} · ${group.eventName} · ${members.length} member(s)`;
+                  `Group #${group.groupNumber} · ${group.eventName || 'Event'} · ${members.length} member(s)`;
         }
 
         hide('loadingState');
         show('contentArea');
         renderMembers(members);
-      } catch {
+      } catch (error) {
+        console.error("Error loading group dashboard:", error);
+        hide('loadingState');
         toast('Failed to load members.', 'error');
       }
     }
 
     function renderMembers(members) {
       const list = document.getElementById('memberList');
+      list.innerHTML = ''; // Keep the target container clean before rendering
+
       members.forEach(m => {
         const isMe = m.participantId === ME_ID;
         const row = document.createElement('div');
         row.className = 'member-row';
         row.innerHTML = `
-        <div class="member-avatar-lg">${initials(m.fullName)}</div>
-        <div class="member-info">
-          <div class="member-name">
-            ${m.fullName}
-            ${isMe ? '<span style="color:var(--text-muted);font-size:0.78rem"> (you)</span>' : ''}
+          <div class="member-avatar-lg">${initials(m.fullName)}</div>
+          <div class="member-info">
+            <div class="member-name">
+              ${m.fullName}
+              ${isMe ? '<span style="color:var(--text-muted);font-size:0.78rem"> (you)</span>' : ''}
+            </div>
+            <div class="member-email">${m.email ?? ''}</div>
           </div>
-          <div class="member-email">${m.email ?? ''}</div>
-        </div>
-        <div class="star-rating" title="Rating: ${(m.rating ?? 0).toFixed(1)}">${starsHtml(m.rating)}</div>
-        ${m.role === 'leader'
-            ? `<span class="badge badge-leader">★ Leader</span>`
-            : `<span class="badge badge-member">Member</span>`
-          }
-        ${!isMe
-            ? `<a href="/ReviewPage?participantId=${m.participantId}&groupId=${GROUP_ID}&name=${encodeURIComponent(m.fullName)}"
-                class="btn btn-ghost btn-sm">💬 Reviews</a>`
-            : ''
-          }
-      `;
+          <div class="star-rating" title="Rating: ${(m.rating ?? 0).toFixed(1)}">${starsHtml(m.rating)}</div>
+          ${m.role === 'leader'
+                ? `<span class="badge badge-leader">★ Leader</span>`
+                : `<span class="badge badge-member">Member</span>`
+        }
+          ${!isMe
+                ? `<a href="/ReviewPage?participantId=${m.participantId}&groupId=${GROUP_ID}&name=${encodeURIComponent(m.fullName)}"
+                  class="btn btn-ghost btn-sm">💬 Reviews</a>`
+                : ''
+        }
+        `;
         list.appendChild(row);
       });
     }

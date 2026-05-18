@@ -12,6 +12,8 @@ import java.util.Optional;
 @Repository
 public interface RegistrationRepository extends JpaRepository<Registration, Long> {
 
+    List<Registration> findByParticipantId(Long participantId);
+
     // Used by GroupService to verify a participant is registered for an event
     @Query("""
         SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END
