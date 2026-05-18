@@ -22,7 +22,7 @@ A full-stack event management web application built with a pure Java HTTP backen
 
 ### Option 1 — Docker (recommended)
 
-This is the easiest way to run the full stack (app + database) with a single command.
+This is the easiest way to run the full stack (com.app + database) with a single command.
 
 **Prerequisites:** [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/) installed.
 
@@ -31,14 +31,14 @@ This is the easiest way to run the full stack (app + database) with a single com
 git clone <your-repo-url>
 cd project
 
-# Build and start both the app and the database
+# Build and start both the com.app and the database
 docker compose up --build
 
 # Run in detached (background) mode
 docker compose up --build -d
 ```
 
-The app will be available at **http://localhost:8080**
+The com.app will be available at **http://localhost:8080**
 
 The database will be exposed at `localhost:3316` (mapped from container port 3306).
 
@@ -51,7 +51,7 @@ The database will be exposed at `localhost:3316` (mapped from container port 330
 docker compose logs -f
 
 # View logs for a specific service
-docker compose logs -f app
+docker compose logs -f com.app
 docker compose logs -f db
 
 # Stop all containers
@@ -60,8 +60,8 @@ docker compose down
 # Stop and remove volumes (resets the database)
 docker compose down -v
 
-# Rebuild the app image after code changes
-docker compose up --build app
+# Rebuild the com.app image after code changes
+docker compose up --build com.app
 ```
 
 ---
@@ -86,7 +86,7 @@ spring.datasource.username=root
 spring.datasource.password=your_password_here
 ```
 
-Or edit the credentials directly in `src/main/java/com/app/database/DatabaseConnection.java`.
+Or edit the credentials directly in `src/main/java/com/com.app/database/DatabaseConnection.java`.
 
 **3. Build the project**
 
@@ -133,14 +133,14 @@ project/
 │   │   ├── groups.js       ← groups page
 │   │   ├── tasks.js        ← tasks page
 │   │   ├── admin.js        ← admin dashboard
-│   │   └── app.js          ← router & boot
+│   │   └── com.app.js          ← router & boot
 │   └── views/
 │       ├── GroupCreatePage.html
 │       ├── GroupEditPage.html
 │       ├── GroupMemberList.html
 │       ├── GroupPage.html
 │       └── ReviewPage.html
-└── src/main/java/com/app/
+└── src/main/java/com/com.app/
     ├── EventManagementApplication.java   ← entry point
     ├── database/
     │   └── DatabaseConnection.java

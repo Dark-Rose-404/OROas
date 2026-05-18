@@ -17,7 +17,7 @@ A full MVC Java project with a pure Java HTTP backend and HTML/CSS/JS frontend.
 ```bash
 mysql -u root -p < src/main/resources/schema.sql
 ```
-2. Edit `src/main/java/com/app/database/DatabaseConnection.java` and set your MySQL credentials:
+2. Edit `src/main/java/com/com.app/database/DatabaseConnection.java` and set your MySQL credentials:
 ```java
 private static final String USER     = "root";
 private static final String PASSWORD = "your_password_here";
@@ -61,8 +61,8 @@ project/
 │       ├── groups.js     ← groups page
 │       ├── tasks.js      ← tasks page
 │       ├── admin.js      ← admin dashboard
-│       └── app.js        ← router & boot
-└── src/main/java/com/app/
+│       └── com.app.js        ← router & boot
+└── src/main/java/com/com.app/
     ├── Main.java                    ← HTTP server entry point
     ├── database/
     │   └── DatabaseConnection.java

@@ -6,13 +6,18 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="event-management" />
+        <module name="event-views" />
+        <module name="event-controller" />
+        <module name="event-models" />
       </profile>
     </annotationProcessing>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
-      <module name="event-management" options="-parameters" />
+      <module name="event-controller" options="-parameters" />
+      <module name="event-management" options="" />
+      <module name="event-models" options="-parameters" />
+      <module name="event-views" options="-parameters" />
     </option>
   </component>
 </project>

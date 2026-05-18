@@ -12,9 +12,9 @@
 #      - db_data:/var/lib/mysql
 #      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql
 #
-#  app:
+#  com.app:
 #    build: .
-#    container_name: event-app
+#    container_name: event-com.app
 #    depends_on:
 #      - db
 #    ports:
@@ -39,7 +39,7 @@ services:
       - "3316:3306"
     volumes:
       - db_data:/var/lib/mysql
-      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - ./controller/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
       interval: 5s
@@ -48,7 +48,7 @@ services:
 
   app:
     build: .
-    container_name: event-app
+    container_name: event-com.app
     depends_on:
       db:
         condition: service_healthy  # waits for MySQL to actually be ready
