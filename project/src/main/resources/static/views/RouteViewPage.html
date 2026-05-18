@@ -99,27 +99,35 @@
 
 <!-- GOOGLE MAPS -->
 
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA"></script>
-
 <script th:inline="javascript">
+    // Safely serialize the generated coordinate array directly into JS
+    const points = /*[[${routePoints}]]*/ [];
 
     let map;
     let directionsService;
     let directionsRenderer;
     let markers = [];
 
-    function initMap(taskPoints, startPoint, endPoint) {
+    // Triggered automatically when Google Maps finishes fetching asynchronously
+    window.initMapCallback = function () {
+        if (!points || points.length === 0) {
+            console.warn("No route coordinates available to map.");
+            return;
+        }
+        initMap(points);
+    };
 
-        if (!taskPoints.length) return;
-
+    function initMap(points) {
         map = new google.maps.Map(document.getElementById("map"), {
             zoom: 13,
-            center: taskPoints[0]
+            center: { lat: points[0].x, lng: points[0].y }
         });
 
         directionsService = new google.maps.DirectionsService();
 
+        // suppressMarkers stops Google from printing overlapping duplicate pins
         directionsRenderer = new google.maps.DirectionsRenderer({
+            map: map,
             suppressMarkers: true,
             polylineOptions: {
                 strokeColor: "#22c55e",
@@ -127,115 +135,67 @@
             }
         });
 
-        directionsRenderer.setMap(map);
-
-        drawRoute(taskPoints, startPoint, endPoint);
-
-        drawMarkers(taskPoints, startPoint, endPoint);
+        drawRoute(points);
+        drawMarkers(points);
     }
 
-    function drawRoute(taskPoints, startPoint, endPoint) {
+    function drawRoute(points) {
+        const route = points.map(p => ({
+            lat: p.x,
+            lng: p.y
+        }));
 
-        const routePoints = [];
+        if (route.length < 2) return;
 
-        if (startPoint) routePoints.push(startPoint);
-        routePoints.push(...taskPoints);
-        if (endPoint) routePoints.push(endPoint);
-
-        if (routePoints.length < 2) return;
-
-        const request = {
-            origin: routePoints[0],
-            destination: routePoints[routePoints.length - 1],
-            waypoints: routePoints.slice(1, -1).map(p => ({
-                location: new google.maps.LatLng(p.lat, p.lng),
+        directionsService.route({
+            origin: route[0],
+            destination: route[route.length - 1],
+            waypoints: route.slice(1, -1).map(p => ({
+                location: p,
                 stopover: true
             })),
-            travelMode: google.maps.TravelMode.WALKING,
-            optimizeWaypoints: false
-        };
-
-        directionsService.route(request, (result, status) => {
+            travelMode: google.maps.TravelMode.WALKING
+        }, (result, status) => {
             if (status === "OK") {
                 directionsRenderer.setDirections(result);
+            } else {
+                console.error("Directions lookup failed:", status);
             }
         });
     }
 
-    function drawMarkers(taskPoints, startPoint, endPoint) {
-
+    function drawMarkers(points) {
         markers.forEach(m => m.setMap(null));
         markers = [];
 
-        // START (A)
-        if (startPoint) {
-            markers.push(createMarker(startPoint, "A", "#2563eb"));
-        }
+        points.forEach((p, i) => {
+            let markerLabel = "";
 
-        // TASKS (1..n)
-        taskPoints.forEach((p, i) => {
-            markers.push(createMarker(p, String(i + 1), "#22c55e"));
-        });
-
-        // END (B)
-        if (endPoint) {
-            markers.push(createMarker(endPoint, "B", "#ef4444"));
-        }
-    }
-
-    function createMarker(position, label, color) {
-
-        return new google.maps.Marker({
-            position,
-            map,
-            label: {
-                text: label,
-                color: "white",
-                fontWeight: "bold"
-            },
-            icon: {
-                path: google.maps.SymbolPath.CIRCLE,
-                scale: 13,
-                fillColor: color,
-                fillOpacity: 1,
-                strokeWeight: 2,
-                strokeColor: "#ffffff"
+            if (i === 0) {
+                markerLabel = "S"; // Start Marker
+            } else if (i === points.length - 1) {
+                markerLabel = "E"; // End Marker
+            } else {
+                markerLabel = String(i); // Intermediate sequential numeric tasks
             }
+
+            markers.push(new google.maps.Marker({
+                position: { lat: p.x, lng: p.y },
+                map: map,
+                label: {
+                    text: markerLabel,
+                    fontWeight: "bold",
+                    color: "#FFFFFF"
+                }
+            }));
         });
     }
+</script>
 
-    const tasksRaw = /*[[${event.tasks}]]*/ [];
-
-    window.onload = () => {
-
-        const taskPoints = tasksRaw
-            .filter(t => t.coordinateX != null && t.coordinateY != null)
-            .map((t) => ({
-                lat: Number(t.coordinateX),
-                lng: Number(t.coordinateY)
-            }));
-
-        const hasStart =
-            /*[[${event.startCoordinateX != null}]]*/ false &&
-            /*[[${event.startCoordinateY != null}]]*/ false;
-
-        const hasEnd =
-            /*[[${event.endCoordinateX != null}]]*/ false &&
-            /*[[${event.endCoordinateY != null}]]*/ false;
-
-        const startPoint = hasStart ? {
-            lat: Number(/*[[${event.startCoordinateX}]]*/ 0),
-            lng: Number(/*[[${event.startCoordinateY}]]*/ 0)
-        } : null;
-
-        const endPoint = hasEnd ? {
-            lat: Number(/*[[${event.endCoordinateX}]]*/ 0),
-            lng: Number(/*[[${event.endCoordinateY}]]*/ 0)
-        } : null;
-
-        initMap(taskPoints, startPoint, endPoint);
-    };
-
+<script
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&callback=initMapCallback"
+        async
+        defer th:src="@{https://maps.googleapis.com/maps/api/js(key='AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA', callback='initMapCallback')}">
 </script>
 
 </body>

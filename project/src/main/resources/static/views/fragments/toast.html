@@ -1,0 +1,23 @@
+<!-- fragments/toast.html -->
+<div th:fragment="toast">
+    <div class="toast-container">
+    <div id="my-toast"
+         th:if="${success != null or error != null}"
+         th:text="${success != null ? success : error}"
+         th:class="'toast ' + (${success != null} ? 'success' : 'error')">
+    </div>
+        </div>
+
+    <script th:if="${success != null or error != null}">
+        document.addEventListener("DOMContentLoaded", function () {
+            const toast = document.getElementById("my-toast");
+            if (!toast) return;
+
+            toast.classList.add("show");
+
+            setTimeout(() => {
+                toast.classList.remove("show");
+            }, 3000);
+        });
+    </script>
+</div>

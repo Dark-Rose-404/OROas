@@ -1,12 +1,15 @@
 package com.app.services;
 
+import com.app.controllers.EventController;
 import com.app.models.Task;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.app.dto.PlaceDTO;
 
 @Service
 public class GoogleAPIBoundary {
@@ -32,7 +35,7 @@ public class GoogleAPIBoundary {
                         + "?origins=" + origin
                         + "&destinations=" + destination
                         + "&mode=walking"
-                        + "&key=" + "YOUR_API_KEY";
+                        + "&key=" + "AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA";
 
         Map response = restTemplate.getForObject(url, Map.class);
 
@@ -114,5 +117,116 @@ public class GoogleAPIBoundary {
         double c = 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 
         return R * c;
+    }
+
+    public List<Map<String, Object>> searchPlaces(String query) {
+
+        String url =
+                "https://maps.googleapis.com/maps/api/place/autocomplete/json"
+                        + "?input=" + query
+                        + "&components=country:lt"
+                        + "&key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA";
+
+        Map response =
+                restTemplate.getForObject(url, Map.class);
+
+        List<Map<String, Object>> result =
+                new ArrayList<>();
+
+        if(response == null) {
+            return result;
+        }
+
+        List predictions =
+                (List) response.get("predictions");
+
+        if(predictions == null) {
+            return result;
+        }
+
+        for(Object obj : predictions) {
+
+            Map prediction = (Map) obj;
+
+            String description =
+                    (String) prediction.get("description");
+
+            String placeId =
+                    (String) prediction.get("place_id");
+
+            Map<String, Object> item =
+                    new HashMap<>();
+
+            item.put("description", description);
+            item.put("placeId", placeId);
+
+            result.add(item);
+        }
+
+        return result;
+    }
+
+    public Map<String, Object> getPlaceDetails(String placeId) {
+
+        String url =
+                "https://maps.googleapis.com/maps/api/place/details/json"
+                        + "?place_id=" + placeId
+                        + "&fields=formatted_address,geometry"
+                        + "&key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA";
+
+        Map response =
+                restTemplate.getForObject(url, Map.class);
+
+        Map result =
+                (Map) response.get("result");
+
+        Map geometry =
+                (Map) result.get("geometry");
+
+        Map location =
+                (Map) geometry.get("location");
+
+        Map<String, Object> place =
+                new HashMap<>();
+
+        place.put(
+                "address",
+                result.get("formatted_address")
+        );
+
+        place.put(
+                "lat",
+                ((Number) location.get("lat")).doubleValue()
+        );
+
+        place.put(
+                "lng",
+                ((Number) location.get("lng")).doubleValue()
+        );
+
+        return place;
+    }
+
+    public Map<String, Object> getDirections(List<EventController.RoutePoint> points) {
+
+        String origin = points.get(0).x() + "," + points.get(0).y();
+        String destination = points.get(points.size() - 1).x() + "," + points.get(points.size() - 1).y();
+
+        String waypoints = points.stream()
+                .skip(1)
+                .limit(points.size() - 2)
+                .map(p -> p.x() + "," + p.y())
+                .reduce((a, b) -> a + "|" + b)
+                .orElse("");
+
+        String url =
+                "https://maps.googleapis.com/maps/api/directions/json"
+                        + "?origin=" + origin
+                        + "&destination=" + destination
+                        + "&waypoints=" + waypoints
+                        + "&mode=walking"
+                        + "&key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA";
+
+        return restTemplate.getForObject(url, Map.class);
     }
 }

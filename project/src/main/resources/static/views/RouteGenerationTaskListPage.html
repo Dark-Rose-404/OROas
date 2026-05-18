@@ -2,19 +2,32 @@
 <html xmlns:th="http://www.thymeleaf.org">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Generate Route — OrientApp</title>
 
-    <link rel="stylesheet" href="/css/groups.css">
-    <link rel="stylesheet" href="/css/route.css">
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        Generate Route — OrientApp
+    </title>
+
+    <link rel="stylesheet"
+          href="/css/groups.css">
+
+    <link rel="stylesheet"
+          href="/css/route.css">
+
 </head>
 
 <body>
 
 <nav th:replace="~{fragments/navbar :: header(activePage='create_event')}"></nav>
 
+<div th:replace="~{fragments/toast :: toast}"></div>
+
 <main class="page-wrapper route-select">
+
+    <!-- PAGE HEADER -->
 
     <div class="page-header">
 
@@ -25,14 +38,18 @@
             </h1>
 
             <p class="page-subtitle route-select-helper">
-                Select tasks to build the optimal event route.
+                Select tasks and choose route start/end points.
             </p>
 
         </div>
 
     </div>
 
+    <!-- MAIN CONTAINER -->
+
     <div class="route-select-container">
+
+        <!-- EVENT NAME -->
 
         <div class="route-select-title"
              th:text="${event.name}">
@@ -40,48 +57,44 @@
         </div>
 
         <p class="route-select-helper">
-            Choose tasks below. The system will optimize travel order
-            using coordinates, difficulty, and distance.
+            The system will optimize task order based on route distance.
         </p>
+
+        <!-- FORM -->
 
         <form th:action="@{/events/route/generate}"
               method="post">
 
-            <!-- ADDRESS GRID -->
+            <!-- ADDRESS SECTION -->
 
-            <div class="route-select-address-grid">
+            <div class="form-group full" style="position: relative;">
+                <label>Start Location</label>
+                <input type="text"
+                       id="startSearchBox"
+                       placeholder="Search start address..."
+                       autocomplete="off"
+                       onkeydown="if(event.key === 'Enter') event.preventDefault();">
 
-                <div class="route-select-address-group">
-
-                    <label>Route Start Address</label>
-
-                    <input type="text"
-                           id="startSearchBox"
-                           placeholder="Search route start address">
-
-                </div>
-
-                <div class="route-select-address-group">
-
-                    <label>Route End Address</label>
-
-                    <input type="text"
-                           id="endSearchBox"
-                           placeholder="Search route end address">
-
-                </div>
-
+                <div id="startSuggestions" class="route-suggestions-list"></div>
             </div>
 
-            <!-- HIDDEN FIELDS -->
+            <div class="form-group full" style="position: relative;">
+                <label>End Location</label>
+                <input type="text"
+                       id="endSearchBox"
+                       placeholder="Search end address..."
+                       autocomplete="off"
+                       onkeydown="if(event.key === 'Enter') event.preventDefault();">
+
+                <div id="endSuggestions" class="route-suggestions-list"></div>
+            </div>
 
             <input type="hidden" name="startAddress" id="startAddress">
-            <input type="hidden" name="startCoordinateX" id="startLat">
-            <input type="hidden" name="startCoordinateY" id="startLng">
-
+            <input type="hidden" name="startCoordinateX" id="startCoordinateX">
+            <input type="hidden" name="startCoordinateY" id="startCoordinateY">
             <input type="hidden" name="endAddress" id="endAddress">
-            <input type="hidden" name="endCoordinateX" id="endLat">
-            <input type="hidden" name="endCoordinateY" id="endLng">
+            <input type="hidden" name="endCoordinateX" id="endCoordinateX">
+            <input type="hidden" name="endCoordinateY" id="endCoordinateY">
 
             <!-- TASK LIST -->
 
@@ -89,6 +102,8 @@
 
                 <div th:each="task : ${tasks}"
                      class="route-select-item">
+
+                    <!-- TOP -->
 
                     <div class="route-select-top">
 
@@ -121,14 +136,20 @@
 
                     </div>
 
+                    <!-- DESCRIPTION -->
+
                     <div class="route-select-desc"
                          th:text="${task.description}">
                         Description
                     </div>
 
+                    <!-- ADDRESS -->
+
                     <div class="route-select-address">
 
-                        <span>Address</span>
+                        <span>
+                            Address
+                        </span>
 
                         <div th:text="${task.address}">
                             Address here
@@ -136,16 +157,32 @@
 
                     </div>
 
+                    <!-- META -->
+
                     <div class="route-select-meta">
 
                         <div class="route-select-meta-box">
-                            <span>Difficulty</span>
-                            <div th:text="${task.difficulty}">0</div>
+
+                            <span>
+                                Difficulty
+                            </span>
+
+                            <div th:text="${task.difficulty}">
+                                0
+                            </div>
+
                         </div>
 
                         <div class="route-select-meta-box">
-                            <span>Sequence</span>
-                            <div th:text="${task.sequenceNumber}">0</div>
+
+                            <span>
+                                Sequence
+                            </span>
+
+                            <div th:text="${task.sequenceNumber}">
+                                0
+                            </div>
+
                         </div>
 
                     </div>
@@ -173,44 +210,111 @@
 
 </main>
 
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&libraries=places"></script>
-
 <script>
-    let startAutocomplete;
-    let endAutocomplete;
 
-    window.onload = () => {
-        initAutocomplete();
-    };
+    async function setupAutocomplete(
+        inputId,
+        suggestionsId,
+        addressId,
+        latId,
+        lngId
+    ) {
 
-    function initAutocomplete() {
+        const input =
+            document.getElementById(inputId);
 
-        const startInput = document.getElementById("startSearchBox");
-        const endInput = document.getElementById("endSearchBox");
+        const suggestions =
+            document.getElementById(suggestionsId);
 
-        if (!startInput || !endInput) return;
+        input.addEventListener("input", async () => {
 
-        startAutocomplete = new google.maps.places.Autocomplete(startInput);
-        endAutocomplete = new google.maps.places.Autocomplete(endInput);
+            const q = input.value;
 
-        startAutocomplete.addListener("place_changed", () => {
-            const place = startAutocomplete.getPlace();
-            if (!place.geometry) return;
+            if(q.length < 3) {
+                suggestions.innerHTML = "";
+                return;
+            }
 
-            document.getElementById("startAddress").value = place.formatted_address;
-            document.getElementById("startLat").value = place.geometry.location.lat();
-            document.getElementById("startLng").value = place.geometry.location.lng();
-        });
+            const response =
+                await fetch(
+                    `/api/places/search?q=${encodeURIComponent(q)}`
+                );
 
-        endAutocomplete.addListener("place_changed", () => {
-            const place = endAutocomplete.getPlace();
-            if (!place.geometry) return;
+            const places =
+                await response.json();
 
-            document.getElementById("endAddress").value = place.formatted_address;
-            document.getElementById("endLat").value = place.geometry.location.lat();
-            document.getElementById("endLng").value = place.geometry.location.lng();
+            suggestions.innerHTML = "";
+
+            places.forEach(place => {
+
+                const div =
+                    document.createElement("div");
+
+                div.className =
+                    "route-suggestion-item";
+
+                div.innerText =
+                    place.description;
+
+                div.onclick = async () => {
+
+                    const detailsResponse =
+                        await fetch(
+                            `/api/places/details?placeId=${place.placeId}`
+                        );
+
+                    const details =
+                        await detailsResponse.json();
+
+                    // ✅ FIX HERE: use autocomplete text, not details
+                    input.value =
+                        place.description;
+
+                    document.getElementById(addressId).value =
+                        place.description;
+
+                    document.getElementById(latId).value =
+                        details.lat;
+
+                    document.getElementById(lngId).value =
+                        details.lng;
+
+                    suggestions.innerHTML = "";
+                };
+
+                suggestions.appendChild(div);
+            });
         });
     }
+
+    document.addEventListener("click", function (e) {
+        const startSuggestions = document.getElementById("startSuggestions");
+        const endSuggestions = document.getElementById("endSuggestions");
+
+        if (e.target.id !== "startSearchBox") {
+            startSuggestions.innerHTML = "";
+        }
+        if (e.target.id !== "endSearchBox") {
+            endSuggestions.innerHTML = "";
+        }
+    });
+
+    setupAutocomplete(
+        "startSearchBox",
+        "startSuggestions",
+        "startAddress",
+        "startCoordinateX",
+        "startCoordinateY"
+    );
+
+    setupAutocomplete(
+        "endSearchBox",
+        "endSuggestions",
+        "endAddress",
+        "endCoordinateX",
+        "endCoordinateY"
+    );
+
 </script>
 
 </body>

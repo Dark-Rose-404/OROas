@@ -8,11 +8,20 @@
 
     <link rel="stylesheet" href="/css/groups.css">
     <link rel="stylesheet" href="/css/route.css">
+
+    <style>
+        /* IMPORTANT: without this map WILL be white */
+        #map {
+            height: 400px;
+            width: 100%;
+        }
+    </style>
 </head>
 
 <body>
 
 <nav th:replace="~{fragments/navbar :: header(activePage='create_event')}"></nav>
+<div th:replace="~{fragments/toast :: toast}"></div>
 
 <main class="page-wrapper route-create">
 
@@ -39,6 +48,13 @@
               onsubmit="syncTaskOrder()">
 
             <div id="hiddenInputs"></div>
+            <input type="hidden" name="startAddress" th:value="${event.startAddress}" />
+            <input type="hidden" name="startCoordinateX" th:value="${event.startCoordinateX}" />
+            <input type="hidden" name="startCoordinateY" th:value="${event.startCoordinateY}" />
+
+            <input type="hidden" name="endAddress" th:value="${event.endAddress}" />
+            <input type="hidden" name="endCoordinateX" th:value="${event.endCoordinateX}" />
+            <input type="hidden" name="endCoordinateY" th:value="${event.endCoordinateY}" />
 
             <div id="taskList" class="route-create-list">
 
@@ -67,31 +83,25 @@
                     </div>
 
                     <div class="route-create-address">
-
                         <span>Address</span>
-
                         <div th:text="${task.address}">
                             Address here
                         </div>
-
                     </div>
 
                 </div>
 
             </div>
 
-            <!-- ACTIONS -->
             <div class="route-create-actions">
 
                 <button type="submit"
                         class="btn btn-primary route-create-btn">
-
                     Save Route Order
                 </button>
 
                 <a href="/events/route/back"
                    class="btn btn-primary route-create-btn">
-
                     Finish
                 </a>
 
@@ -103,146 +113,109 @@
 
 </main>
 
-<!-- GOOGLE MAPS -->
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA"></script>
-
 <script th:inline="javascript">
+    // Thymeleaf will serialize your Java List<RoutePoint> safely into a JS Array
+    const points = /*[[${routePoints}]]*/ [];
 
     let map;
     let directionsService;
     let directionsRenderer;
     let markers = [];
 
-    function initMap(taskPoints, startPoint, endPoint) {
+    // This is what Google Maps will call when it finishes loading
+    window.initMapCallback = function () {
+        if (!points || points.length === 0) {
+            console.warn("No route points available to map.");
+            return;
+        }
+        initMap(points);
+    };
 
-        if (!taskPoints.length) return;
-
+    function initMap(points) {
         map = new google.maps.Map(document.getElementById("map"), {
             zoom: 13,
-            center: taskPoints[0]
+            center: { lat: points[0].x, lng: points[0].y }
         });
 
         directionsService = new google.maps.DirectionsService();
 
+        // Add suppressMarkers: true here to remove Google's default pins
         directionsRenderer = new google.maps.DirectionsRenderer({
-            suppressMarkers: true,
-            polylineOptions: {
-                strokeColor: "#22c55e",
-                strokeWeight: 5
-            }
+            map: map,
+            suppressMarkers: true
         });
 
-        directionsRenderer.setMap(map);
-
-        drawRoute(taskPoints, startPoint, endPoint);
-
-        drawMarkers(taskPoints, startPoint, endPoint);
+        drawRoute(points);
+        drawMarkers(points);
     }
 
-    function drawRoute(taskPoints, startPoint, endPoint) {
+    function drawRoute(points) {
+        const route = points.map(p => ({
+            lat: p.x,
+            lng: p.y
+        }));
 
-        const routePoints = [];
+        if (route.length < 2) return;
 
-        if (startPoint) routePoints.push(startPoint);
-        routePoints.push(...taskPoints);
-        if (endPoint) routePoints.push(endPoint);
-
-        if (routePoints.length < 2) return;
-
-        const request = {
-            origin: routePoints[0],
-            destination: routePoints[routePoints.length - 1],
-            waypoints: routePoints.slice(1, -1).map(p => ({
-                location: new google.maps.LatLng(p.lat, p.lng),
+        directionsService.route({
+            origin: route[0],
+            destination: route[route.length - 1],
+            waypoints: route.slice(1, -1).map(p => ({
+                location: p,
                 stopover: true
             })),
-            travelMode: google.maps.TravelMode.WALKING,
-            optimizeWaypoints: false
-        };
-
-        directionsService.route(request, (result, status) => {
+            travelMode: google.maps.TravelMode.WALKING
+        }, (result, status) => {
             if (status === "OK") {
                 directionsRenderer.setDirections(result);
+            } else {
+                console.error("Directions error:", status);
             }
         });
     }
 
-    function drawMarkers(taskPoints, startPoint, endPoint) {
-
+    function drawMarkers(points) {
+        // Clear existing markers from the map
         markers.forEach(m => m.setMap(null));
         markers = [];
 
-        // START (A)
-        if (startPoint) {
-            markers.push(createMarker(startPoint, "A", "#2563eb"));
-        }
+        points.forEach((p, i) => {
+            let markerLabel = "";
 
-        // TASKS (1..n)
-        taskPoints.forEach((p, i) => {
-            markers.push(createMarker(p, String(i + 1), "#22c55e"));
-        });
-
-        // END (B)
-        if (endPoint) {
-            markers.push(createMarker(endPoint, "B", "#ef4444"));
-        }
-    }
-
-    function createMarker(position, label, color) {
-
-        return new google.maps.Marker({
-            position,
-            map,
-            label: {
-                text: label,
-                color: "white",
-                fontWeight: "bold"
-            },
-            icon: {
-                path: google.maps.SymbolPath.CIRCLE,
-                scale: 13,
-                fillColor: color,
-                fillOpacity: 1,
-                strokeWeight: 2,
-                strokeColor: "#ffffff"
+            if (i === 0) {
+                // First point is always the Start
+                markerLabel = "S";
+            } else if (i === points.length - 1) {
+                // Last point is always the End
+                markerLabel = "E";
+            } else {
+                // Tasks in between get numbered in order (1, 2, 3...)
+                // Since index 0 is 'S', index 1 naturally becomes task '1'
+                markerLabel = String(i);
             }
+
+            markers.push(new google.maps.Marker({
+                position: { lat: p.x, lng: p.y },
+                map: map,
+                label: {
+                    text: markerLabel,
+                    fontWeight: "bold",
+                    color: "#FFFFFF" // White text inside the marker pin for better readability
+                }
+            }));
         });
     }
-
-    const tasksRaw = /*[[${event.tasks}]]*/ [];
-
-    window.onload = () => {
-
-        const taskPoints = tasksRaw
-            .filter(t => t.coordinateX != null && t.coordinateY != null)
-            .map((t) => ({
-                lat: Number(t.coordinateX),
-                lng: Number(t.coordinateY)
-            }));
-
-        const hasStart =
-            /*[[${event.startCoordinateX != null}]]*/ false &&
-            /*[[${event.startCoordinateY != null}]]*/ false;
-
-        const hasEnd =
-            /*[[${event.endCoordinateX != null}]]*/ false &&
-            /*[[${event.endCoordinateY != null}]]*/ false;
-
-        const startPoint = hasStart ? {
-            lat: Number(/*[[${event.startCoordinateX}]]*/ 0),
-            lng: Number(/*[[${event.startCoordinateY}]]*/ 0)
-        } : null;
-
-        const endPoint = hasEnd ? {
-            lat: Number(/*[[${event.endCoordinateX}]]*/ 0),
-            lng: Number(/*[[${event.endCoordinateY}]]*/ 0)
-        } : null;
-
-        initMap(taskPoints, startPoint, endPoint);
-    };
-
 </script>
+
+<script
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&callback=initMapCallback"
+        async
+        defer>
+</script>
+
+<!-- DRAG & DROP -->
 <script>
+
     const list = document.getElementById("taskList");
 
     let draggedItem = null;
@@ -292,7 +265,7 @@
             const offset = y - box.top - box.height / 2;
 
             if (offset < 0 && offset > closest.offset) {
-                return { offset: offset, element: child };
+                return { offset, element: child };
             } else {
                 return closest;
             }
@@ -316,7 +289,8 @@
             container.appendChild(input);
         });
     }
-</script>
-</body>
 
+</script>
+
+</body>
 </html>

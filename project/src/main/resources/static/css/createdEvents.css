@@ -167,3 +167,25 @@
         flex-direction: column;
     }
 }
+
+.event-image-fallback {
+    width: 100%;
+    height: 200px;                      /* Matches standard image row dimensions */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--surface-2, #1e2920); /* Sleek dark forest-green surface */
+    border-bottom: 1px solid var(--border, #2a3a2e);
+    border-top-left-radius: var(--radius-lg, 16px);
+    border-top-right-radius: var(--radius-lg, 16px);
+    overflow: hidden;
+}
+
+/* Enlarge the mountain icon to make it a primary visual element */
+.fallback-icon {
+    font-size: 4.5rem;                  /* Increases scale from standard layout text size */
+    line-height: 1;
+    filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.4)); /* Adds professional depth shadow separation */
+    user-select: none;
+    transform: translateY(-4px);         /* Optical centering adjustment alignment */
+}

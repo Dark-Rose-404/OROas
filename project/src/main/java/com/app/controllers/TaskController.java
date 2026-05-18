@@ -6,6 +6,7 @@ import com.app.models.TaskCompletion;
 import com.app.repositories.OverseerRepository;
 import com.app.repositories.TaskCompletionRepository;
 import com.app.repositories.TaskRepository;
+import com.app.services.GoogleAPIBoundary;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -104,6 +106,9 @@ public class TaskController {
         return ResponseEntity.ok(tasks);
     }
 
+    @Autowired
+    private GoogleAPIBoundary googleAPIBoundary;
+
     // VIEW TASKS PAGE (for creator/organizer)
     @GetMapping("/tasks")
     public String openTaskList(HttpSession session, Model model) {
@@ -140,22 +145,35 @@ public class TaskController {
 
     // CREATE TASK
     @PostMapping("/tasks/create")
-    public String createTask(@ModelAttribute Task task, HttpSession session) {
+    public String createTask(@ModelAttribute Task task, HttpSession session,
+                             RedirectAttributes redirectAttributes) {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        if (!validateTask(task)) {
+        String error = validateTask(task);
+
+        if (error != null) {
+            redirectAttributes.addFlashAttribute("error", error);
             return "redirect:/tasks";
         }
 
         task.setCreatorId(userId);
         taskRepository.createTask(task);
 
+        redirectAttributes.addFlashAttribute("success", "Succesfully created new task");
+
         return "redirect:/tasks";
     }
 
-    Boolean validateTask(Task task) {
-        return true;
+    String validateTask(Task task) {
+
+        if(task.getDifficulty() < 1 || task.getDifficulty() > 10)
+            return "Task difficulty must be between 1 and 10";
+
+        if(task.getPoints() < 1 || task.getPoints() > 100)
+            return "Task points must be between 1 and 100";
+
+        return null;
     }
 
     @GetMapping("/tasks/edit/{id}")
@@ -170,17 +188,22 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/update")
-    public String updateTask(@ModelAttribute Task task, HttpSession session) {
+    public String updateTask(@ModelAttribute Task task, HttpSession session,
+                             RedirectAttributes redirectAttributes) {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        if (!validateTask(task)) {
+        String error = validateTask(task);
+
+        if (error != null) {
+            redirectAttributes.addFlashAttribute("error", error);
             return "redirect:/tasks";
         }
 
         task.setCreatorId(userId);
         taskRepository.update(task);
 
+        redirectAttributes.addFlashAttribute("success", "Succesfully update task");
         return "redirect:/tasks/edit/" + task.getId();
     }
 
@@ -188,16 +211,14 @@ public class TaskController {
     public String openOverseerList(
             @PathVariable Long id,
             Model model,
-            HttpSession session) {
-
-        if (session.getAttribute("userId") == null) {
-            return "redirect:/login";
-        }
+            HttpSession session, RedirectAttributes redirectAttributes) {
 
         Task task = taskRepository.get(id);
 
         model.addAttribute("task", task);
         model.addAttribute("supervisors", supervisorRepository.findAll());
+
+        redirectAttributes.addFlashAttribute("success", "Succesfully changed supervisor");
 
         return "SupervisorListPage";
     }
@@ -222,5 +243,21 @@ public class TaskController {
         taskRepository.deleteById(id);
 
         return "redirect:/tasks";
+    }
+
+    @GetMapping("/api/tasks/search")
+    @ResponseBody
+    public List<Map<String, Object>> searchTaskPlaces(
+            @RequestParam String q) {
+
+        return googleAPIBoundary.searchPlaces(q);
+    }
+
+    @GetMapping("/api/tasks/details")
+    @ResponseBody
+    public Map<String, Object> getTaskPlaceDetails(
+            @RequestParam String placeId) {
+
+        return googleAPIBoundary.getPlaceDetails(placeId);
     }
 }

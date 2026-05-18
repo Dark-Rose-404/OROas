@@ -37,7 +37,14 @@
              onclick="toggleCard(this)">
 
             <img class="event-image"
-                 th:src="${event.thumbnail != null ? event.thumbnail : 'https://placehold.co/600x400'}">
+                 th:if="${event.thumbnail != null && !event.thumbnail.isEmpty()}"
+                 th:src="${event.thumbnail}"
+                 alt="Event Thumbnail">
+
+            <div class="event-image-fallback"
+                 th:if="${event.thumbnail == null || event.thumbnail.isEmpty()}">
+                <span class="fallback-icon">🏔️</span>
+            </div>
 
             <div class="event-content">
 
@@ -73,6 +80,7 @@
                 <div class="event-details">
 
                     <div>
+                        <strong>Start Address:</strong>
                         <strong>Start Address:</strong>
                         <span th:text="${event.startAddress}"></span>
                     </div>

@@ -13,6 +13,7 @@
 <body>
 
 <nav th:replace="~{fragments/navbar :: header(activePage='create_event')}"></nav>
+<div th:replace="~{fragments/toast :: toast}"></div>
 
 <main class="page-wrapper">
 
@@ -29,9 +30,7 @@
                 generate routes,
                 and choose the best schedule.
             </p>
-
         </div>
-
     </div>
 
     <div class="event-create">
@@ -64,7 +63,7 @@
                                name="name"
                                class="event-create-input"
                                placeholder="Enter event name"
-                               th:value="${event.name}">
+                               th:value="${event.name}" required>
 
                     </div>
 
@@ -81,6 +80,15 @@
                                   th:text="${event.description}"></textarea>
 
                     </div>
+
+                    <label>
+                        Thumbnail URL
+                    </label>
+
+                    <input type="text"
+                           name="thumbnail"
+                           class="event-edit-input"
+                           th:value="${event.thumbnail}">
 
                 </div>
 

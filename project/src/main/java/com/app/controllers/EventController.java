@@ -14,6 +14,7 @@ import com.app.repositories.*;
 import com.app.services.GoogleAPIBoundary;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -59,7 +60,7 @@ public class EventController {
     @Autowired
     private OverseerRepository  overseerRepository;
 
-    private record RoutePoint(
+    public record RoutePoint(
             Double x,
             Double y
     ) {}
@@ -96,6 +97,7 @@ public class EventController {
 
         draft.setName(formEvent.getName());
         draft.setDescription(formEvent.getDescription());
+        draft.setThumbnail(formEvent.getThumbnail());
 
         if (formEvent.getStartDate() != null) {
             draft.setStartDate(formEvent.getStartDate());
@@ -208,6 +210,15 @@ public class EventController {
         return "EventCreatePage";
     }
 
+    @GetMapping("/events/route")
+    public String openRoutePageRestore(HttpSession session, Model model)
+    {
+        Event event = getDraftEvent(session);
+        model.addAttribute("event", event);
+        model.addAttribute("tasks", taskRepository.getUnused());
+
+        return "RouteGenerationTaskListPage";
+    }
 
     @PostMapping("/events/route")
     public String openRoutePage(@ModelAttribute Event formEvent,
@@ -239,7 +250,13 @@ public class EventController {
             @RequestParam(required = false) Double endCoordinateY,
 
             HttpSession session,
-            Model model) {
+            Model model, RedirectAttributes redirectAttributes) {
+
+        if(taskIds == null || taskIds.isEmpty())
+        {
+            redirectAttributes.addFlashAttribute("error", "You haven't selected any tasks");
+            return "redirect:/events/route";
+        }
 
         Event event = getDraftEvent(session);
 
@@ -252,21 +269,15 @@ public class EventController {
         event.setEndCoordinateX(endCoordinateX);
         event.setEndCoordinateY(endCoordinateY);
 
-        if (taskIds != null && !taskIds.isEmpty()) {
-
-            List<Task> tasks =
-                    taskRepository.findAllById(taskIds);
-
-            List<Task> bestRoute =
-                    solveRoute(tasks, event);
-
-            applyTaskOrder(event, bestRoute);
-        }
+        List<Task> tasks = taskRepository.findAllById(taskIds);
+        List<Task> bestRoute = solveRoute(tasks, event);
+        applyTaskOrder(event, bestRoute);
 
         session.setAttribute("eventDraft", event);
 
         model.addAttribute("event", event);
         model.addAttribute("tasks", event.getTasks());
+        model.addAttribute("routePoints", buildRoutePoints(event));
 
         return "RouteGenerationPage";
     }
@@ -284,7 +295,8 @@ public class EventController {
             @RequestParam(required = false) Double endCoordinateY,
 
             HttpSession session,
-            Model model) {
+            Model model,
+            RedirectAttributes redirectAttributes) {
 
         Event event = getDraftEvent(session);
 
@@ -319,8 +331,25 @@ public class EventController {
 
         model.addAttribute("event", event);
         model.addAttribute("tasks", event.getTasks());
+        model.addAttribute("routePoints", buildRoutePoints(event));
 
-        return "RouteGenerationPage";
+        redirectAttributes.addFlashAttribute("success", "Task order has been updated");
+
+        return "redirect:/events/route/generate";
+    }
+
+    private List<RoutePoint> buildRoutePoints(Event event) {
+        List<RoutePoint> points = new ArrayList<>();
+        if (event.getStartCoordinateX() != null) {
+            points.add(new RoutePoint(event.getStartCoordinateX(), event.getStartCoordinateY()));
+        }
+        for (Task t : event.getTasks()) {
+            points.add(new RoutePoint(t.getCoordinateX(), t.getCoordinateY()));
+        }
+        if (event.getEndCoordinateX() != null) {
+            points.add(new RoutePoint(event.getEndCoordinateX(), event.getEndCoordinateY()));
+        }
+        return points;
     }
 
     private void applyTaskOrder(Event event, List<Task> orderedTasks) {
@@ -519,12 +548,10 @@ public class EventController {
         return ResponseEntity.ok().build();
     }
 
-    // ============================================================
-    // FINAL EVENT CREATION
-    // ============================================================
 
     @PostMapping("/events/create/final")
-    public String createEvent(@ModelAttribute Event formEvent, HttpSession session) {
+    public String createEvent(@ModelAttribute Event formEvent, HttpSession session,
+                              RedirectAttributes redirectAttributes) {
 
         Event event = getDraftEvent(session);
 
@@ -539,7 +566,9 @@ public class EventController {
 
         Long userId = (Long) session.getAttribute("userId");
 
-        if (!validateEvent(event)) {
+        String error = validateEvent(event);
+        if (error != null) {
+            redirectAttributes.addFlashAttribute("error", error);
             return "redirect:/events/create";
         }
 
@@ -559,25 +588,26 @@ public class EventController {
         for (int i = 0; i < tasks.size(); i++) {
 
             Task task = tasks.get(i);
-
             task.setSequenceNumber(i + 1);
             task.setEvents(events);
-
-            taskRepository.save(task);
+            taskRepository.update(task);
         }
 
         session.removeAttribute("eventDraft");
 
+        redirectAttributes.addFlashAttribute("success", "Succesfully created new event");
         return "redirect:/MainPage";
     }
 
-    boolean validateEvent(Event event){
-        return true;
+    String validateEvent(Event event){
 
-        //if(event.getTasks() == null)
-        //    return false;
+        if(event.getTasks() == null || event.getTasks().isEmpty())
+            return "You haven't generated route";
 
-        //return event.getStartDate() != null;
+        if(event.getStartDate() == null || event.getEndDate() == null)
+            return "You haven't set event schedule";
+
+        return null;
     }
 
 
@@ -942,12 +972,17 @@ public class EventController {
             return 0;
         }
 
-        return googleAPIBoundary.getDistanceBetween(
+        double weight = googleAPIBoundary.getDistanceBetween(
                 a.getCoordinateX(),
                 a.getCoordinateY(),
                 b.getCoordinateX(),
                 b.getCoordinateY()
         );
+
+        if(a.getCategory().equals(b.getCategory()))
+            weight += 2000;
+
+        return weight;
     }
 
     private double calculateWeight(RoutePoint a,
@@ -1003,8 +1038,11 @@ public class EventController {
     @PostMapping("/events/edit/{id}")
     public String submitChanges(@PathVariable Long id, @ModelAttribute Event updatedEvent, HttpSession session) {
 
-        if(!validateEvent(updatedEvent))
+        String error = validateEvent(updatedEvent);
+        if(error != null) {
             return "redirect:/events/edit/" + id;
+        }
+
 
         eventRepository.save(updatedEvent);
 
@@ -1043,9 +1081,34 @@ public class EventController {
         Long userId = (Long) session.getAttribute("userId");
 
         Event event = eventRepository.get(id, userId).orElseThrow(() ->
-                        new RuntimeException("Event not found"));
+                new RuntimeException("Event not found"));
 
+        // 1. Build the direct, orderly route point collection
+        List<RoutePoint> points = new ArrayList<>();
+
+        if (event.getStartCoordinateX() != null) {
+            points.add(new RoutePoint(
+                    event.getStartCoordinateX(),
+                    event.getStartCoordinateY()
+            ));
+        }
+
+        for (Task t : event.getTasks()) {
+            if (t.getCoordinateX() != null && t.getCoordinateY() != null) {
+                points.add(new RoutePoint(t.getCoordinateX(), t.getCoordinateY()));
+            }
+        }
+
+        if (event.getEndCoordinateX() != null) {
+            points.add(new RoutePoint(
+                    event.getEndCoordinateX(),
+                    event.getEndCoordinateY()
+            ));
+        }
+
+        // 2. Add properties to model context
         model.addAttribute("event", event);
+        model.addAttribute("routePoints", points); // This maps identically to RouteGeneration
 
         return "RouteViewPage";
     }
@@ -1183,5 +1246,60 @@ public class EventController {
             dto.setRecipientOrganizerId(r.getRecipientOrganizer().getId());
         }
         return dto;
+    }
+
+    @GetMapping("/api/places/search")
+    @ResponseBody
+    public List<Map<String, Object>> searchPlaces(
+            @RequestParam String q) {
+
+        return googleAPIBoundary.searchPlaces(q);
+    }
+
+    @GetMapping("/api/places/details")
+    @ResponseBody
+    public Map<String, Object> getPlaceDetails(
+            @RequestParam String placeId) {
+
+        return googleAPIBoundary.getPlaceDetails(placeId);
+    }
+
+    @PostMapping("/api/route/directions")
+    @ResponseBody
+    public ResponseEntity<?> getRouteDirections(@RequestBody List<RoutePoint> points) {
+
+        return ResponseEntity.ok(
+                googleAPIBoundary.getDirections(points)
+        );
+    }
+
+    @GetMapping("/api/events/{id}/route-view")
+    @ResponseBody
+    public List<RoutePoint> getRouteView(@PathVariable Long id) {
+
+        Event event = eventRepository.get(id, null)
+                .orElseThrow();
+
+        List<RoutePoint> points = new ArrayList<>();
+
+        if (event.getStartCoordinateX() != null) {
+            points.add(new RoutePoint(
+                    event.getStartCoordinateX(),
+                    event.getStartCoordinateY()
+            ));
+        }
+
+        for (Task t : event.getTasks()) {
+            points.add(new RoutePoint(t.getCoordinateX(), t.getCoordinateY()));
+        }
+
+        if (event.getEndCoordinateX() != null) {
+            points.add(new RoutePoint(
+                    event.getEndCoordinateX(),
+                    event.getEndCoordinateY()
+            ));
+        }
+
+        return points;
     }
 }

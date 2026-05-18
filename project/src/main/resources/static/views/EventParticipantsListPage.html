@@ -28,23 +28,20 @@
 
     <div class="participants-container">
 
-        <div class="participant-list">
+        <div class="participant-list" th:if="${Participants != null && !Participants.isEmpty()}">
 
             <div th:each="reg : ${Participants}"
                  class="participant-card">
 
                 <div class="participant-info">
-
                     <div class="participant-name"
                          th:text="${reg.participant.firstName + ' ' + reg.participant.lastName}">
                         John Doe
                     </div>
-
                     <div class="participant-email"
                          th:text="${reg.participant.email}">
                         email@example.com
                     </div>
-
                 </div>
 
                 <div th:if="${reg.group != null}"
@@ -60,6 +57,12 @@
 
             </div>
 
+        </div>
+
+        <div class="no-participants-card" th:if="${Participants == null || Participants.isEmpty()}">
+            <div class="empty-icon">👥</div>
+            <h3>No Participants Registered</h3>
+            <p>No users have signed up for this event yet.</p>
         </div>
 
         <div class="actions">

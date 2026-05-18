@@ -7,27 +7,163 @@
 
     <link rel="stylesheet" href="/css/groups.css" />
     <link rel="stylesheet" href="/css/tasks.css" />
+
+    <style>
+        /* 1. LAYOUT RESET: FORCE THE ENTIRE WRAPPER AND BODY CONTAINER TO ALIGN CENTER */
+        main.page-wrapper.tasks-create {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;       /* Dead-center horizontally */
+            justify-content: flex-start !important;
+            min-height: calc(100vh - 80px) !important;
+            padding: 2rem 1rem !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            float: none !important;                /* Breaks any side-floating layout bugs */
+        }
+
+        /* 2. SPECIFIC WRAPPER CONSTRAINTS FOR SYMMETRICAL RE-ALIGNMENT */
+        main.page-wrapper.tasks-create .page-header,
+        main.page-wrapper.tasks-create .form-card {
+            width: 100% !important;
+            max-width: 650px !important;            /* Elegant standard centered width matching TaskEditPage */
+            margin-left: auto !important;          /* Symmetrical Auto-margins guarantee centering */
+            margin-right: auto !important;
+        }
+
+        main.page-wrapper.tasks-create .page-header {
+            margin-top: 0 !important;
+            margin-bottom: 1.5rem !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+        }
+
+        /* 3. MATCH GLOBAL DARK FOREST GREEN INTERFACE SCHEME */
+        main.page-wrapper.tasks-create .form-card {
+            background: var(--surface, #161d18) !important;
+            border: 1px solid var(--border, #2a3a2e) !important;
+            border-radius: var(--radius-lg, 16px) !important;
+            padding: 2.5rem !important;
+            box-shadow: var(--shadow, 0 4px 24px rgba(0,0,0,0.3)) !important;
+            box-sizing: border-box !important;
+        }
+
+        /* 4. TYPOGRAPHY AND TEXT ACCENTS */
+        main.page-wrapper.tasks-create .page-title,
+        main.page-wrapper.tasks-create .form-group label {
+            color: var(--text, #e8f0ea) !important;
+        }
+
+        main.page-wrapper.tasks-create .page-title span {
+            color: var(--green, #4ade80) !important;
+        }
+
+        main.page-wrapper.tasks-create .page-subtitle {
+            color: var(--text-muted, #7a9480) !important;
+        }
+
+        /* 5. FORM CONTROLS OVERRIDE */
+        main.page-wrapper.tasks-create .form-group input,
+        main.page-wrapper.tasks-create .form-group select {
+            width: 100% !important;
+            padding: 0.75rem 1rem !important;
+            border: 1px solid var(--border, #2a3a2e) !important;
+            border-radius: var(--radius, 10px) !important;
+            color: var(--text, #e8f0ea) !important;
+            background-color: var(--surface-2, #1e2920) !important;
+            font-size: 0.95rem !important;
+            box-sizing: border-box !important;
+        }
+
+        main.page-wrapper.tasks-create .form-group input:focus,
+        main.page-wrapper.tasks-create .form-group select:focus {
+            outline: none !important;
+            border-color: var(--green, #4ade80) !important;
+            box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.15) !important;
+        }
+
+        /* 6. FLOATING SUGGESTIONS SEARCH BAR LAYER */
+        .route-suggestions-list {
+            position: absolute !important;
+            top: 100% !important;
+            left: 0 !important;
+            right: 0 !important;
+            background: var(--surface-2, #1e2920) !important;
+            border: 1px solid var(--border, #2a3a2e) !important;
+            border-radius: var(--radius, 10px) !important;
+            max-height: 200px !important;
+            overflow-y: auto !important;
+            z-index: 1000 !important;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important;
+            margin-top: 4px !important;
+        }
+
+        .route-suggestion-item {
+            padding: 0.75rem 1rem !important;
+            cursor: pointer !important;
+            color: var(--text, #e8f0ea) !important;
+            font-size: 0.875rem !important;
+            text-align: left !important;
+            transition: all 0.15s ease !important;
+            border-bottom: 1px solid var(--border, #2a3a2e) !important;
+        }
+
+        .route-suggestion-item:last-child {
+            border-bottom: none !important;
+        }
+
+        .route-suggestion-item:hover {
+            background: rgba(74, 222, 128, 0.08) !important;
+            color: var(--green, #4ade80) !important;
+            padding-left: 1.25rem !important;
+        }
+
+        /* 7. PREVIEW INTERACTIVE MAP */
+        #map {
+            height: 320px !important;
+            width: 100% !important;
+            border-radius: var(--radius, 10px) !important;
+            border: 1px solid var(--border, #2a3a2e) !important;
+            margin-top: 0.5rem !important;
+        }
+
+        /* 8. SYSTEM CTA SUBMIT ACTION BUTTON */
+        main.page-wrapper.tasks-create .btn-primary {
+            background: var(--green, #4ade80) !important;
+            color: #0f1410 !important;
+            font-weight: 600 !important;
+            width: 100% !important;
+            justify-content: center !important;
+            border-radius: var(--radius, 10px) !important;
+            padding: 0.75rem !important;
+            border: none !important;
+            cursor: pointer !important;
+            transition: background 0.15s ease !important;
+        }
+
+        main.page-wrapper.tasks-create .btn-primary:hover {
+            background: var(--green-dark, #16a34a) !important;
+        }
+    </style>
 </head>
 
 <body>
 
-<!-- Topbar -->
 <nav th:replace="~{fragments/navbar :: header(activePage='tasks')}"></nav>
+<div th:replace="~{fragments/toast :: toast}"></div>
 
-<!-- PAGE WRAPPER MUST MATCH CSS SCOPE -->
 <main class="page-wrapper tasks-create">
 
-    <!-- Header -->
     <div class="page-header">
         <div>
             <h1 class="page-title">Create <span>Task</span></h1>
             <p class="page-subtitle">Add a new task with location and details</p>
         </div>
-
         <a href="/tasks" class="btn btn-ghost">← Back</a>
     </div>
 
-    <!-- Form Card -->
     <div class="form-card">
 
         <form th:action="@{/tasks/create}" th:object="${task}" method="post">
@@ -41,56 +177,49 @@
 
                 <div class="form-group">
                     <label>Category</label>
-                    <select th:field="*{category}" required>
-                        <option value="">Select category</option>
-
+                    <select th:field="*{category}">
                         <option th:each="cat : ${categories}"
                                 th:value="${cat}"
-                                th:text="${cat}">
-                        </option>
+                                th:text="${cat}"></option>
                     </select>
                 </div>
 
                 <div class="form-group full">
                     <label>Description</label>
-                    <textarea th:field="*{description}" required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>Difficulty</label>
-                    <input type="number" step="0.1" th:field="*{difficulty}" required>
-                </div>
-
-                <div class="form-group">
-                    <label>Points</label>
-                    <input type="number" step="0.1" th:field="*{points}" required>
+                    <input type="text" th:field="*{description}" placeholder="e.g. Find the hidden landmark" required>
                 </div>
 
                 <div class="form-group full">
+                    <label>Points</label>
+                    <input type="number" th:field="*{points}" required>
+                </div>
+
+                <div class="form-group full" style="position: relative;">
                     <label>Search Location</label>
                     <input type="text"
                            id="searchBox"
                            placeholder="Search address..."
                            autocomplete="off"
+                           onkeydown="if(event.key === 'Enter') event.preventDefault();"
                            required>
-                </div>
 
-                <div class="form-group full">
-                    <label>Location Preview</label>
-                    <div id="map"></div>
+                    <div id="searchSuggestions" class="route-suggestions-list"></div>
                 </div>
 
                 <input type="hidden" th:field="*{address}" id="address">
                 <input type="hidden" th:field="*{coordinateX}" id="lat">
                 <input type="hidden" th:field="*{coordinateY}" id="lng">
 
+                <div class="form-group full">
+                    <label>Location Preview</label>
+                    <div id="map"></div>
+                </div>
+
             </div>
 
-            <!-- Actions -->
-            <div class="page-actions">
-                <a href="/tasks" class="btn btn-ghost">Cancel</a>
-                <button type="submit" class="btn btn-primary">Create Task</button>
-            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top: 2rem;">
+                Create Task
+            </button>
 
         </form>
 
@@ -98,24 +227,17 @@
 
 </main>
 
-<!-- Google Maps -->
-<script
-        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&libraries=places&callback=initMap"
-        async defer>
-</script>
-
 <script>
     let map;
     let marker;
-    let autocomplete;
 
-    function initMap() {
-
+    window.initMap = function () {
         const defaultLocation = {
             lat: 54.6872,
             lng: 25.2797
         };
 
+        // 1. Initialize map view layout cleanly (omitting dark options for white tiles)
         map = new google.maps.Map(document.getElementById("map"), {
             zoom: 12,
             center: defaultLocation
@@ -126,29 +248,82 @@
             map: map
         });
 
+        // 2. THE FIX: FORCE THE MAP TILES TO RE-RENDER AND ALIGN WITH FLEXBOX
+        // Fires immediately when map instances transition into idle status
+        google.maps.event.addListenerOnce(map, 'idle', function(){
+            const currentCenter = map.getCenter();
+            google.maps.event.trigger(map, 'resize');
+            map.setCenter(currentCenter);
+        });
+
+        // Safe macro callback loop for slower network speeds / layout render computations
+        setTimeout(() => {
+            if (map) {
+                const currentCenter = map.getCenter();
+                google.maps.event.trigger(map, 'resize');
+                map.setCenter(currentCenter);
+            }
+        }, 300);
+
+        setupBackendAutocomplete();
+    }
+
+    function setupBackendAutocomplete() {
         const input = document.getElementById("searchBox");
+        const suggestionsContainer = document.getElementById("searchSuggestions");
 
-        autocomplete = new google.maps.places.Autocomplete(input);
+        input.addEventListener("input", async function() {
+            const query = input.value.trim();
+            if (query.length < 3) {
+                suggestionsContainer.innerHTML = "";
+                return;
+            }
 
-        autocomplete.addListener("place_changed", () => {
+            try {
+                const response = await fetch(`/api/places/search?q=${encodeURIComponent(query)}`);
+                const places = await response.json();
 
-            const place = autocomplete.getPlace();
-            if (!place.geometry) return;
+                suggestionsContainer.innerHTML = "";
 
-            const lat = place.geometry.location.lat();
-            const lng = place.geometry.location.lng();
+                places.forEach(place => {
+                    const item = document.createElement("div");
+                    item.className = "route-suggestion-item";
+                    item.innerText = place.description;
 
-            document.getElementById("lat").value = lat;
-            document.getElementById("lng").value = lng;
-            document.getElementById("address").value = place.formatted_address;
+                    item.onclick = async () => {
+                        const detailsResponse = await fetch(`/api/places/details?placeId=${place.placeId}`);
+                        const details = await detailsResponse.json();
 
-            const newPosition = { lat, lng };
+                        input.value = place.description;
+                        document.getElementById("address").value = place.description;
+                        document.getElementById("lat").value = details.lat;
+                        document.getElementById("lng").value = details.lng;
 
-            marker.setPosition(newPosition);
-            map.setCenter(newPosition);
-            map.setZoom(15);
+                        const newPos = { lat: Number(details.lat), lng: Number(details.lng) };
+                        marker.setPosition(newPos);
+                        map.setCenter(newPos);
+                        map.setZoom(15);
+
+                        suggestionsContainer.innerHTML = "";
+                    };
+                    suggestionsContainer.appendChild(item);
+                });
+            } catch (err) {
+                console.error("Error retrieving proxy search results:", err);
+            }
+        });
+
+        document.addEventListener("click", function(e) {
+            if (e.target !== input) {
+                suggestionsContainer.innerHTML = "";
+            }
         });
     }
+</script>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&callback=initMap"
+        async
+        defer>
 </script>
 
 </body>

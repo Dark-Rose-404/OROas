@@ -1,132 +1,62 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html xmlns:th=\"http://www.thymeleaf.org\" lang=\"en\">
 
 <head>
-    <meta charset="UTF-8">
+    <meta charset=\"UTF-8\">
     <title>Assign Supervisor — Event Management</title>
 
-    <link rel="stylesheet" href="/css/groups.css" />
-
-    <style>
-        .supervisor-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 1rem;
-            margin-top: 1rem;
-        }
-
-        .supervisor-card {
-            background: rgba(0,0,0,0.7);
-            border-radius: 12px;
-            padding: 1.2rem;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-            display: flex;
-            flex-direction: column;
-            gap: 0.6rem;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .supervisor-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 14px 30px rgba(0,0,0,0.08);
-        }
-
-        .supervisor-name {
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--text, #111);
-        }
-
-        .supervisor-meta {
-            font-size: 0.9rem;
-            color: var(--text-muted, #666);
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-        }
-
-        .assign-btn {
-            margin-top: auto;
-            width: 100%;
-        }
-
-        .task-badge {
-            display: inline-block;
-            background: rgba(79,70,229,0.1);
-            color: var(--primary, #4f46e5);
-            padding: 6px 10px;
-            border-radius: 999px;
-            font-size: 0.85rem;
-            margin-top: 0.5rem;
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 3rem 1rem;
-            color: var(--text-muted, #666);
-        }
-    </style>
+    <link rel=\"stylesheet\" href=\"/css/groups.css\" />
+    <link rel=\"stylesheet\" href=\"/css/tasks.css\" />
 </head>
 
 <body>
 
-<!-- ── Topbar ─────────────────────────────────────────────── -->
-<nav th:replace="~{fragments/navbar :: header(activePage='tasks')}"></nav>
+<nav th:replace="~{fragments/navbar :: header(activePage='create_event')}"></nav>
+<div th:replace="~{fragments/toast :: toast}"></div>
 
-<!-- ── Page ───────────────────────────────────────────────── -->
-<main class="page-wrapper">
+<main class=\"page-wrapper tasks-create\">
 
-    <!-- Header -->
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">Assign <span>Supervisor</span></h1>
-            <p class="page-subtitle">Choose a supervisor for this task</p>
-        </div>
-
-        <a href="/tasks" class="btn btn-ghost">← Back</a>
+<div class=\"page-header\">
+    <div>
+        <h1 class=\"page-title\">Assign <span>Supervisor</span></h1>
+        <p class=\"page-subtitle\">Choose a supervisor for this task</p>
     </div>
 
-    <!-- Task info -->
-    <div class="task-badge">
-        📌 Task: <span th:text="${task.description}"></span>
+    <a href=\"/tasks\" class=\"btn btn-ghost\">← Back</a>
+</div>
+
+<div class=\"task-badge\">
+    📌 Task: <span th:text=\"${task.description}\">Task Description</span>
+</div>
+
+<div th:if=\"${#lists.isEmpty(supervisors)}\" class=\"empty-state\">
+    No supervisors available at this time.
+</div>
+
+<div th:if=\"${!#lists.isEmpty(supervisors)}\" class=\"supervisor-grid\">
+
+    <div th:each=\"supervisor : ${supervisors}\" class=\"supervisor-card\">
+
+    <div class=\"supervisor-name\">
+        <span th:text=\"${supervisor.firstName}\">First</span>
+        <span th:text=\"${supervisor.lastName}\">Last</span>
     </div>
 
-    <!-- Empty state (safe fallback) -->
-    <div th:if="${#lists.isEmpty(supervisors)}" class="empty-state">
-        No supervisors available.
+    <div class=\"supervisor-meta\">
+        <span>📧</span>
+        <span th:text=\"${supervisor.email}\">email@example.com</span>
     </div>
 
-    <!-- Supervisors -->
-    <div class="supervisor-grid">
+    <form th:action=\"@{'/tasks/' + ${task.id} + '/assign'}\" method=\"post\">
+    <input type=\"hidden\" name=\"supervisorId\" th:value=\"${supervisor.id}\">
+    <button type=\"submit\" class=\"btn btn-primary assign-btn\">
+    Assign Supervisor
+    </button>
+    </form>
 
-        <div th:each="supervisor : ${supervisors}" class="supervisor-card">
+</div>
 
-            <div class="supervisor-name">
-                <span th:text="${supervisor.firstName}"></span>
-                <span th:text="${supervisor.lastName}"></span>
-            </div>
-
-            <div class="supervisor-meta">
-                📧 <span th:text="${supervisor.email}"></span>
-            </div>
-
-            <form th:action="@{'/tasks/' + ${task.id} + '/assign'}"
-                  method="post">
-
-                <input type="hidden"
-                       name="supervisorId"
-                       th:value="${supervisor.id}">
-
-                <button type="submit"
-                        class="btn btn-primary assign-btn">
-                    Assign Supervisor
-                </button>
-
-            </form>
-
-        </div>
-
-    </div>
+</div>
 
 </main>
 

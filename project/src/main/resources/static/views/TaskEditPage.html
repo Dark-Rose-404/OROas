@@ -13,6 +13,7 @@
 
 <!-- Topbar -->
 <nav th:replace="~{fragments/navbar :: header(activePage='tasks')}"></nav>
+<div th:replace="~{fragments/toast :: toast}"></div>
 
 <!-- Page wrapper MUST include namespace -->
 <main class="page-wrapper tasks-edit">
@@ -58,18 +59,51 @@
 
                 <div class="form-group">
                     <label>Difficulty</label>
-                    <input type="number" step="0.1" th:field="*{difficulty}" required>
+                    <input type="number" step="1" th:field="*{difficulty}" required>
                 </div>
 
                 <div class="form-group">
                     <label>Points</label>
-                    <input type="number" step="0.1" th:field="*{points}" required>
+                    <input type="number" step="1" th:field="*{points}" required>
                 </div>
 
-                <div class="form-group full">
+                <div class="form-group full" style="position: relative;">
                     <label>Search Location</label>
-                    <input type="text" id="searchBox" placeholder="Search address...">
+                    <input type="text"
+                           id="searchBox"
+                           placeholder="Search address..."
+                           autocomplete="off"
+                           onkeydown="if(event.key === 'Enter') event.preventDefault();"
+                           required>
+
+                    <div id="searchSuggestions" class="route-suggestions-list"></div>
                 </div>
+
+                <style>
+                    .route-suggestions-list {
+                        position: absolute;
+                        top: 100%;
+                        left: 0;
+                        right: 0;
+                        background: #ffffff;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 0.375rem;
+                        max-height: 200px;
+                        overflow-y: auto;
+                        z-index: 1000;
+                        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                    }
+                    .route-suggestion-item {
+                        padding: 0.75rem 1rem;
+                        cursor: pointer;
+                        color: #334155;
+                        font-size: 0.875rem;
+                        transition: background 0.15s ease;
+                    }
+                    .route-suggestion-item:hover {
+                        background: #f1f5f9;
+                    }
+                </style>
 
                 <div class="form-group full">
                     <label>Location Preview</label>
@@ -79,11 +113,6 @@
                 <input type="hidden" th:field="*{address}" id="address">
                 <input type="hidden" th:field="*{coordinateX}" id="lat">
                 <input type="hidden" th:field="*{coordinateY}" id="lng">
-
-                <div class="form-group">
-                    <label>Sequence Number</label>
-                    <input type="number" th:field="*{sequenceNumber}">
-                </div>
 
             </div>
 
@@ -101,56 +130,103 @@
 
 <!-- Google Maps -->
 <script
-        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&libraries=places&callback=initMap"
-        async defer>
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAW-Omq-x483OO6Xqnebg1JIjmEVIZOvOA&callback=initMap"
+        async
+        defer>
 </script>
 
 <script>
     let map;
     let marker;
-    let autocomplete;
 
-    function initMap() {
+    window.initMap = function () {
+        // Read existing values saved on the Task object database model
+        const latInput = document.getElementById("lat");
+        const lngInput = document.getElementById("lng");
+        const addressInput = document.getElementById("address");
+        const searchBox = document.getElementById("searchBox");
 
-        const lat =
-            parseFloat(document.getElementById("lat").value) || 54.6872;
+        // Set fallback default to Vilnius if no data is present yet
+        let lat = latInput.value ? Number(latInput.value) : 54.6872;
+        let lng = lngInput.value ? Number(lngInput.value) : 25.2797;
 
-        const lng =
-            parseFloat(document.getElementById("lng").value) || 25.2797;
+        const taskLocation = { lat, lng };
 
-        const currentLocation = { lat, lng };
+        // Populate search text bar with the existing address name on view load
+        if (addressInput.value) {
+            searchBox.value = addressInput.value;
+        }
 
+        // Initialize clean map rendering interface
         map = new google.maps.Map(document.getElementById("map"), {
             zoom: 15,
-            center: currentLocation
+            center: taskLocation
         });
 
         marker = new google.maps.Marker({
-            position: currentLocation,
+            position: taskLocation,
             map: map
         });
 
+        // Set up our secure proxy autocomplete connection matching TaskCreate / Route select
+        setupBackendAutocomplete();
+    }
+
+    function setupBackendAutocomplete() {
         const input = document.getElementById("searchBox");
+        const suggestionsContainer = document.getElementById("searchSuggestions");
 
-        autocomplete = new google.maps.places.Autocomplete(input);
+        input.addEventListener("input", async function() {
+            const query = input.value.trim();
+            if (query.length < 3) {
+                suggestionsContainer.innerHTML = "";
+                return;
+            }
 
-        autocomplete.addListener("place_changed", () => {
+            try {
+                // Route requests cleanly into global EventController proxy mapping endpoint
+                const response = await fetch(`/api/places/search?q=${encodeURIComponent(query)}`);
+                const places = await response.json();
 
-            const place = autocomplete.getPlace();
-            if (!place.geometry) return;
+                suggestionsContainer.innerHTML = "";
 
-            const lat = place.geometry.location.lat();
-            const lng = place.geometry.location.lng();
+                places.forEach(place => {
+                    const item = document.createElement("div");
+                    item.className = "route-suggestion-item";
+                    item.innerText = place.description;
 
-            document.getElementById("lat").value = lat;
-            document.getElementById("lng").value = lng;
-            document.getElementById("address").value = place.formatted_address;
+                    item.onclick = async () => {
+                        // Securely request geographical position info via backend boundary
+                        const detailsResponse = await fetch(`/api/places/details?placeId=${place.placeId}`);
+                        const details = await detailsResponse.json();
 
-            const newPosition = { lat, lng };
+                        // Bind updated information to your Thymeleaf form elements
+                        input.value = place.description;
+                        document.getElementById("address").value = place.description;
+                        document.getElementById("lat").value = details.lat;
+                        document.getElementById("lng").value = details.lng;
 
-            marker.setPosition(newPosition);
-            map.setCenter(newPosition);
-            map.setZoom(15);
+                        // Reposition interactive visual map canvas components
+                        const newPos = { lat: Number(details.lat), lng: Number(details.lng) };
+                        marker.setPosition(newPos);
+                        map.setCenter(newPos);
+                        map.setZoom(15);
+
+                        // Wipe matching drops container clean
+                        suggestionsContainer.innerHTML = "";
+                    };
+                    suggestionsContainer.appendChild(item);
+                });
+            } catch (err) {
+                console.error("Error retrieving proxy search results:", err);
+            }
+        });
+
+        // Close dropdown when clicking outside the search context input bounds
+        document.addEventListener("click", function(e) {
+            if (e.target !== input) {
+                suggestionsContainer.innerHTML = "";
+            }
         });
     }
 </script>
