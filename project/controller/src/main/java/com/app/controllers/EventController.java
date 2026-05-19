@@ -10,6 +10,7 @@ import com.app.repositories.*;
 import com.app.services.GoogleAPIBoundary;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -330,7 +331,7 @@ public class EventController {
 
         redirectAttributes.addFlashAttribute("success", "Task order has been updated");
 
-        return "redirect:/events/route/generate";
+        return "RouteGenerationPage";
     }
 
     private List<RoutePoint> buildRoutePoints(Event event) {
@@ -355,8 +356,8 @@ public class EventController {
 
             Task task = orderedTasks.get(i);
             task.setSequenceNumber(i + 1);
-
             normalized.add(task);
+            taskRepository.save(task);
         }
 
         event.setTasks(normalized);
@@ -1030,18 +1031,36 @@ public class EventController {
         return "EventEditPage";
     }
 
+    @Transactional
     @PostMapping("/events/edit/{id}")
-    public String submitChanges(@PathVariable Long id, @ModelAttribute Event updatedEvent, HttpSession session) {
+    public String submitChanges(
+            @PathVariable Long id,
+            @RequestParam String name,
+            @RequestParam String startDate,
+            @RequestParam String endDate,
+            @RequestParam(required = false) String thumbnail,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
-        String error = validateEvent(updatedEvent);
-        if(error != null) {
+        Long userId = (Long) session.getAttribute("userId");
+
+        Event event = eventRepository.get(id, userId).orElseThrow();
+        event.setName(name);
+        event.setStartDate(LocalDate.parse(startDate));
+        event.setEndDate(LocalDate.parse(endDate));
+        event.setThumbnail(thumbnail);
+
+        String error = validateEvent(event);
+        if(error != null)
+        {
+            redirectAttributes.addFlashAttribute("error", error);
             return "redirect:/events/edit/" + id;
         }
 
+        eventRepository.save(event);
 
-        eventRepository.save(updatedEvent);
-
-        return "redirect:/CreatedEventsPage";
+        redirectAttributes.addFlashAttribute("success", "Changes saved successfully");
+        return "/CreatedEventsPage";
     }
 
     @GetMapping("/events/{id}/participants")

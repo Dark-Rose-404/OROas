@@ -208,14 +208,12 @@ public class TaskController {
     public String openOverseerList(
             @PathVariable Long id,
             Model model,
-            HttpSession session, RedirectAttributes redirectAttributes) {
+            HttpSession session) {
 
         Task task = taskRepository.get(id);
 
         model.addAttribute("task", task);
         model.addAttribute("supervisors", supervisorRepository.findAll());
-
-        redirectAttributes.addFlashAttribute("success", "Succesfully changed supervisor");
 
         return "SupervisorListPage";
     }
@@ -223,13 +221,14 @@ public class TaskController {
     @PostMapping("/tasks/{id}/assign")
     public String assignOverseer(
             @PathVariable Long id,
-            @RequestParam Long supervisorId) {
+            @RequestParam Long supervisorId, RedirectAttributes redirectAttributes) {
 
         Task task = taskRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Task not found"));
 
         task.assignOverseer(supervisorRepository.get(supervisorId));
         taskRepository.update(task);
+        redirectAttributes.addFlashAttribute("success", "Succesfully changed supervisor");
 
         return "redirect:/tasks";
     }

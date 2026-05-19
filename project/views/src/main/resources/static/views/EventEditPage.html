@@ -35,91 +35,46 @@
 
         <div class="event-edit-card">
 
-            <form th:action="@{'/events/edit/' + ${event.id}}"
-                  method="post">
+            <form th:action="@{'/events/edit/' + ${event.id}}" method="post">
 
                 <div class="event-edit-group">
-
-                    <label>
-                        Event Name
-                    </label>
-
+                    <label>Event Name</label>
                     <input type="text"
                            name="name"
                            class="event-edit-input"
                            th:value="${event.name}"
                            required>
-
                 </div>
 
                 <div class="event-edit-group">
-
-                    <label>
-                        Description
-                    </label>
-
-                    <textarea name="description"
-                              class="event-edit-textarea"
-                              required
-                              th:text="${event.description}"></textarea>
-
-                </div>
-
-                <div class="event-edit-group">
-
-                    <label>
-                        Start Date
-                    </label>
-
+                    <label>Start Date</label>
                     <input type="date"
                            name="startDate"
                            class="event-edit-input"
                            th:value="${event.startDate}"
                            required>
-
                 </div>
 
                 <div class="event-edit-group">
-
-                    <label>
-                        End Date
-                    </label>
-
+                    <label>End Date</label>
                     <input type="date"
                            name="endDate"
                            class="event-edit-input"
                            th:value="${event.endDate}"
                            required>
-
                 </div>
 
                 <div class="event-edit-group">
-
-                    <label>
-                        Thumbnail URL
-                    </label>
-
+                    <label>Thumbnail URL</label>
                     <input type="text"
                            name="thumbnail"
                            class="event-edit-input"
                            th:value="${event.thumbnail}">
-
                 </div>
 
                 <div class="event-edit-actions">
-
-                    <a href="/CreatedEventsPage"
-                       class="btn btn-secondary">
-
-                        Cancel
-                    </a>
-
-                    <button type="submit"
-                            class="btn btn-primary">
-
-                        Save Changes
-                    </button>
-
+                    <a href="/CreatedEventsPage" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
                 </div>
 
             </form>

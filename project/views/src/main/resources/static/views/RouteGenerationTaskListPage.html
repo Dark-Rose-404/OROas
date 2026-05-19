@@ -235,13 +235,9 @@
                 return;
             }
 
-            const response =
-                await fetch(
-                    `/api/places/search?q=${encodeURIComponent(q)}`
-                );
+            const response = await fetch(`/api/places/search?q=${encodeURIComponent(q)}`);
 
-            const places =
-                await response.json();
+            const places = await response.json();
 
             suggestions.innerHTML = "";
 
