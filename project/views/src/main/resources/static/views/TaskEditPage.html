@@ -6,7 +6,7 @@
     <title>Edit Task — Event Management</title>
 
     <link rel="stylesheet" href="/css/groups.css" />
-    <link rel="stylesheet" href="/css/tasks-edit.css" />
+    <link rel="stylesheet" href="/css/tasks.css" />
 </head>
 
 <body>
@@ -185,7 +185,7 @@
 
             try {
                 // Route requests cleanly into global EventController proxy mapping endpoint
-                const response = await fetch(`/api/places/search?q=${encodeURIComponent(query)}`);
+                const response = await fetch(`/api/tasks/search?q=${encodeURIComponent(query)}`);
                 const places = await response.json();
 
                 suggestionsContainer.innerHTML = "";
@@ -197,7 +197,7 @@
 
                     item.onclick = async () => {
                         // Securely request geographical position info via backend boundary
-                        const detailsResponse = await fetch(`/api/places/details?placeId=${place.placeId}`);
+                        const detailsResponse = await fetch(`/api/tasks/details?placeId=${place.placeId}`);
                         const details = await detailsResponse.json();
 
                         // Bind updated information to your Thymeleaf form elements

@@ -1,12 +1,64 @@
 <!DOCTYPE html>
-<html xmlns:th=\"http://www.thymeleaf.org\" lang=\"en\">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 
 <head>
-    <meta charset=\"UTF-8\">
+    <meta charset="UTF-8">
     <title>Assign Supervisor — Event Management</title>
 
-    <link rel=\"stylesheet\" href=\"/css/groups.css\" />
-    <link rel=\"stylesheet\" href=\"/css/tasks.css\" />
+    <link rel="stylesheet" href="/css/groups.css" />
+    <link rel="stylesheet" href="/css/tasks.css" />
+
+    <style>
+        /* Replicating the dead-center structural constraints from TaskCreatePage */
+        main.page-wrapper.tasks-create {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;       /* Centers all elements horizontally */
+            justify-content: flex-start !important;
+            min-height: calc(100vh - 80px) !important;
+            padding: 2rem 1rem !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            float: none !important;
+        }
+
+        /* Enforce symmetrical alignment max-widths matching the form style */
+        main.page-wrapper.tasks-create .page-header,
+        main.page-wrapper.tasks-create .task-badge,
+        main.page-wrapper.tasks-create .form-card {
+            width: 100% !important;
+            max-width: 650px !important;         /* Matches exactly TaskCreatePage layout width */
+            box-sizing: border-box !important;
+        }
+
+        /* Match the theme background colors for text readability against dark cards */
+        .tasks-create .form-card .supervisor-item-wrapper {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.25rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .tasks-create .form-card .supervisor-item-wrapper:last-child {
+            border-bottom: none;
+        }
+
+        .tasks-create .supervisor-name-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #ffffff; /* White text matching dark theme inputs */
+            margin-bottom: 0.25rem;
+        }
+
+        .tasks-create .supervisor-email-text {
+            font-size: 0.875rem;
+            color: #cbd5e1; /* Clear muted text */
+            word-break: break-all;
+        }
+    </style>
 </head>
 
 <body>
@@ -14,49 +66,52 @@
 <nav th:replace="~{fragments/navbar :: header(activePage='create_event')}"></nav>
 <div th:replace="~{fragments/toast :: toast}"></div>
 
-<main class=\"page-wrapper tasks-create\">
+<main class="page-wrapper tasks-create">
 
-<div class=\"page-header\">
-    <div>
-        <h1 class=\"page-title\">Assign <span>Supervisor</span></h1>
-        <p class=\"page-subtitle\">Choose a supervisor for this task</p>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Assign <span>Supervisor</span></h1>
+            <p class="page-subtitle">Choose a supervisor for this task</p>
+        </div>
+
+        <a href="/tasks" class="btn btn-ghost">← Back</a>
     </div>
 
-    <a href=\"/tasks\" class=\"btn btn-ghost\">← Back</a>
-</div>
-
-<div class=\"task-badge\">
-    📌 Task: <span th:text=\"${task.description}\">Task Description</span>
-</div>
-
-<div th:if=\"${#lists.isEmpty(supervisors)}\" class=\"empty-state\">
-    No supervisors available at this time.
-</div>
-
-<div th:if=\"${!#lists.isEmpty(supervisors)}\" class=\"supervisor-grid\">
-
-    <div th:each=\"supervisor : ${supervisors}\" class=\"supervisor-card\">
-
-    <div class=\"supervisor-name\">
-        <span th:text=\"${supervisor.firstName}\">First</span>
-        <span th:text=\"${supervisor.lastName}\">Last</span>
+    <div class="task-badge">
+        Active Task: <span th:text="${task.description}">Task Description</span>
     </div>
 
-    <div class=\"supervisor-meta\">
-        <span>📧</span>
-        <span th:text=\"${supervisor.email}\">email@example.com</span>
+    <div class="form-card">
+
+        <div th:if="${#lists.isEmpty(supervisors)}" class="empty-state" style="text-align: center; padding: 2rem; color: #cbd5e1;">
+            No supervisors available at this time.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(supervisors)}">
+            <div th:each="supervisor : ${supervisors}" class="supervisor-item-wrapper">
+
+                <div>
+                    <div class="supervisor-name-text">
+                        <span th:text="${supervisor.firstName}">First</span>
+                        <span th:text="${supervisor.lastName}">Last</span>
+                    </div>
+
+                    <div class="supervisor-email-text">
+                        <span th:text="${supervisor.email}">email@example.com</span>
+                    </div>
+                </div>
+
+                <form th:action="@{'/tasks/' + ${task.id} + '/assign'}" method="post" style="margin: 0; width: auto;">
+                    <input type="hidden" name="supervisorId" th:value="${supervisor.id}">
+                    <button type="submit" class="btn btn-primary" style="white-space: nowrap; padding: 0.5rem 1.25rem;">
+                        Assign
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
     </div>
-
-    <form th:action=\"@{'/tasks/' + ${task.id} + '/assign'}\" method=\"post\">
-    <input type=\"hidden\" name=\"supervisorId\" th:value=\"${supervisor.id}\">
-    <button type=\"submit\" class=\"btn btn-primary assign-btn\">
-    Assign Supervisor
-    </button>
-    </form>
-
-</div>
-
-</div>
 
 </main>
 
