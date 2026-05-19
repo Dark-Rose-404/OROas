@@ -45,7 +45,7 @@ public class OverseerController {
 
     @GetMapping("/api/overseers/{supervisorId}/events")
     @ResponseBody
-    public ResponseEntity<?> getSupervisedEvents(@PathVariable Long supervisorId, HttpSession session) {
+    public ResponseEntity<?> getSupervisedEventsList(@PathVariable Long supervisorId, HttpSession session) {
         if (!isAuthenticated(session)) {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
         }

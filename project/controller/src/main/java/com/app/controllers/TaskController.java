@@ -100,7 +100,6 @@ public class TaskController {
             return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
         }
 
-        // Direct entity level query matching "Task.getAll" pattern from repository
         List<Task> tasks = overseerRepository.findTasksBySupervisorAndEvent(supervisorId, eventId);
         return ResponseEntity.ok(tasks);
     }
@@ -108,12 +107,11 @@ public class TaskController {
     @Autowired
     private GoogleAPIBoundary googleAPIBoundary;
 
-    // VIEW TASKS PAGE (for creator/organizer)
+    // VIEW TASKS PAGE (for creator)
     @GetMapping("/tasks")
     public String openTaskList(HttpSession session, Model model) {
         Long userId = (Long) session.getAttribute("userId");
 
-        // FIX: Change "userType" to "userRole" to match UserController
         String userRole = (String) session.getAttribute("userRole");
 
         List<Task> tasks;
